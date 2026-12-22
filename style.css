@@ -1,4 +1,6 @@
-/* meruw.dev: research-note style. Light only, paper-like. */
+/* meruw.dev: research-note style, paper-like.
+   The colours below are only the fallback. ident/theme.js replaces them on every page view with
+   one palette picked at random, resolved light or dark to match the visitor's system setting. */
 :root {
   color-scheme: light;
   --paper: #ffffff;
@@ -9,10 +11,33 @@
   --hair: #ececec;
   --link: #1d4e89;
   --bar: #2f6cad;
+  --bar-hover: #24578f;
+  --code-bg: #f4f4f2;
+  --box: #ffffff;
+  --box-soft: #f6f6f4;
+  --box-soft-rule: #bdbdbd;
   --serif: "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif;
   --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
   --measure: 40rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #12131a;
+    --ink: #ecebf2;
+    --ink-2: #c4c3cf;
+    --muted: #9a99a8;
+    --rule: #34353f;
+    --hair: #22232b;
+    --link: #8fb4ff;
+    --bar: #6f9ee6;
+    --bar-hover: #8fb4ff;
+    --code-bg: #1d1e27;
+    --box: #12131a;
+    --box-soft: #1a1b23;
+    --box-soft-rule: #4a4b57;
+  }
 }
 
 * { box-sizing: border-box; }
@@ -48,7 +73,7 @@ p, ul, ol { margin: 0 0 1.1rem; }
 li { margin-bottom: 0.35rem; }
 a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 2px; }
 strong { font-weight: 600; }
-code { font: 0.8em/1.4 var(--mono); background: #f4f4f2; padding: 0.08em 0.3em; border-radius: 2px; }
+code { font: 0.8em/1.4 var(--mono); background: var(--code-bg); padding: 0.08em 0.3em; border-radius: 2px; }
 
 /* Byline */
 .byline {
@@ -90,8 +115,8 @@ figcaption b { font-weight: 600; color: var(--ink); }
 .diagram { display: block; width: 100%; max-width: 30rem; height: auto; margin: 0 auto; }
 .diagram text { font-family: var(--sans); fill: var(--ink); }
 .diagram .sub { fill: var(--muted); }
-.diagram .box { fill: #fff; stroke: var(--ink); stroke-width: 1; }
-.diagram .box.soft { fill: #f6f6f4; stroke: #bdbdbd; }
+.diagram .box { fill: var(--box); stroke: var(--ink); stroke-width: 1; }
+.diagram .box.soft { fill: var(--box-soft); stroke: var(--box-soft-rule); }
 .diagram .edge { stroke: var(--ink-2); stroke-width: 1; fill: none; }
 
 /* Bar chart (single series) */
@@ -102,7 +127,7 @@ figcaption b { font-weight: 600; color: var(--ink); }
 .chart .track { display: flex; align-items: center; gap: 0.45rem; border-left: 1px solid var(--ink); min-height: 1.6rem; }
 .chart .fill { height: 12px; background: var(--bar); border-radius: 0 3px 3px 0; flex: none; min-width: 2px; }
 .chart .val { color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.chart .row:hover .fill { background: #24578f; }
+.chart .row:hover .fill { background: var(--bar-hover); }
 
 /* Tables: booktabs */
 .table-scroll { overflow-x: auto; }
@@ -144,3 +169,10 @@ footer.site a { color: var(--muted); }
   dl.finding { grid-template-columns: 1fr; gap: 0.1rem; }
   dl.finding dd { margin-bottom: 0.5rem; }
 }
+
+/* Intro (ident/). theme.js adds .intro to <html> before first paint, which covers the page in
+   the paper colour; intro.js adds .intro-live once its canvas is painted, and removes both
+   classes when the cat-shaped iris has opened onto the page. */
+html.intro { overflow: hidden; }
+html.intro:not(.intro-live)::before { content: ""; position: fixed; inset: 0; z-index: 9998; background: var(--paper); }
+.intro-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 9999; display: block; }
