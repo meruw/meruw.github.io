@@ -8,9 +8,12 @@
   <meta name="description" content="Developer. Working notes on building and measuring AI systems in production.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=DM+Sans:wght@600&family=M+PLUS+Rounded+1c:wght@800&display=swap">
   <link rel="stylesheet" href="/style.css?v=4">
-  <!-- theme.js picks this view's palette before first paint. -->
+  <!-- theme.js picks this view's palette before first paint. intro.js is deferred and has to be
+       declared first, because theme.js looks for it to decide whether to cover the page. -->
+  <script src="/ident/ripple.js" defer></script>
+  <script src="/ident/intro.js" defer data-tagline="MERUW · DEVELOPER"></script>
   <script src="/ident/theme.js"></script>
 </head>
 <body>
