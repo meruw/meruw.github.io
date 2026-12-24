@@ -1,0 +1,5 @@
+<!doctype html><title>grid</title><body><script>
+// how the light is spread over each picture: a coarse grid of averages, to paint from
+window.out=[];const G=[12,8];(async()=>{for(const n of ['night','mirror','cape','glint','drift']){const i=new Image();i.src='/refs4/'+n+'.png';await i.decode();const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);const a=c.width/G[0],b=c.height/G[1];let s=n+' '+c.width+'x'+c.height+'\n';for(let r=0;r<G[1];r++){for(let q=0;q<G[0];q++){const d=x.getImageData(q*a|0,r*b|0,a|0,b|0).data;let m=[0,0,0],k=0;for(let j=0;j<d.length;j+=4){k++;for(let e=0;e<3;e++)m[e]+=d[j+e]}s+=m.map(v=>Math.round(v/k).toString(16).padStart(2,'0')).join('')+' '}s+='\n'}out.push(s);
+const z=document.createElement('canvas');z.width=1470;z.height=980;const g=z.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(i,0,0,1470,980);const bl=await new Promise(r=>z.toBlob(r,'image/png'));await fetch('http://127.0.0.1:8767/big-'+n+'.png',{method:'POST',body:new Blob([bl],{type:'text/plain'})})}out.push('done')})()
+</script>

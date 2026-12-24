@@ -1,0 +1,2 @@
+window.sleepy=async(n,x,y)=>{await live(6,x||innerWidth*.44,y||innerHeight*.88);__tick(10+n);return JSON.stringify([MERUW.dreams.shown.map(o=>[o.name,+o.x.toFixed(2),+o.y.toFixed(2),+o.r.toFixed(2),o.g.length])])};
+window.touch=(t,x,y)=>{__tick(t);const o={clientX:x,clientY:y,bubbles:true,pointerType:'mouse'};document.elementFromPoint(x,y).dispatchEvent(new PointerEvent('pointerdown',o));dispatchEvent(new PointerEvent('pointerup',o));return 1};

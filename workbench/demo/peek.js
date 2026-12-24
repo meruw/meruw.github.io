@@ -1,0 +1,3 @@
+// enlarge a part of the sky canvas: peek(x, y, width) in window fractions
+window.peek = (fx, fy, fw, scale = 1) => { const c = [...document.querySelectorAll('canvas.stage')][0], k = document.getElementById('peek_') || document.createElement('canvas'); k.id = 'peek_'; const w = innerWidth, h = innerHeight; k.width = w; k.height = h; k.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:99999'; const s = fw * c.width; k.getContext('2d').drawImage(c, fx * c.width, fy * c.height, s, s * h / w, 0, 0, w, h); document.body.append(k); };
+window.unpeek = () => { const k = document.getElementById('peek_'); if (k) k.remove(); };

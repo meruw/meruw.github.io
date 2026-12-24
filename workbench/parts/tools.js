@@ -1,0 +1,6 @@
+  // a smooth line through some points, walked at an even pace: where it is at t, from 0 to 1
+  const bend = P => t => { const m = P.length - 1, f = min(m - 1e-6, max(0, t * m)), i = f | 0, e = f - i, A = P[max(0, i - 1)], B = P[i], C = P[i + 1], D = P[min(m, i + 2)]; return B.map((b, j) => .5 * (2 * b + (C[j] - A[j]) * e + (2 * A[j] - 5 * b + 4 * C[j] - D[j]) * e * e + (3 * b - A[j] - 3 * C[j] + D[j]) * e * e * e)); };
+  const through = pts => { const at = bend(pts), n = 240, P = [at(0)], far = [0]; for (let i = 1; i <= n; i++) { P.push(at(i / n)); far.push(far[i - 1] + hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); } return t => { const d = min(1, max(0, t)) * far[n]; let i = 1; while (i < n && far[i] < d) i++; const e = (d - far[i - 1]) / (far[i] - far[i - 1] || 1); return P[i].map((v, j) => P[i - 1][j] + (v - P[i - 1][j]) * e); }; };
+  // a cloth stretched over several such lines: s goes along them, r from the first to the last
+  const loom = lines => { const L = lines.map(through), kept = new Map(); return (s, r) => { let row = kept.get(s); if (!row) kept.set(s, row = L.map(l => l(s))); return row.length > 2 ? bend(row)(r) : row[0].map((v, j) => v + (row[1][j] - v) * r); }; };
+  const spread = (add, n, m, f) => { for (let j = 0; j < m; j++) add.strip(n, (s, v) => f(s, (j + (v + 1) / 2) / m)); };

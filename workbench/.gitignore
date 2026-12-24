@@ -1,0 +1,7 @@
+shots/*
+!shots/.gitkeep
+clips/*
+!clips/.gitkeep
+demo/refs*/
+demo/ident/photos/
+__pycache__/

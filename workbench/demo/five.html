@@ -1,0 +1,5 @@
+<!doctype html><title>five</title><body><script>
+// each of the new places with the cat: ?w=&h=&t=&keep=&only=
+const q=new URLSearchParams(location.search),N=(q.get('only')||'Dew peony,Mirror rose,Lily cape,Glint lily,Plume drift').split(',');window.log=[];
+(async()=>{for(const n of N){const f=document.createElement('iframe');f.width=1500;f.height=1100;f.src='/birth.html?v='+Date.now()+'&p='+encodeURIComponent(n)+'&t='+(q.get('t')||9)+'&w='+(q.get('w')||1440)+'&h='+(q.get('h')||900)+'&s=1&c=1&keep='+(q.get('keep')||'five')+'-'+n.toLowerCase().replace(/ /g,'-');document.body.append(f);await new Promise(r=>f.onload=r);const w=f.contentWindow;let k=0;while(!w.eval('out.done')&&!w.eval('out.err')&&k++<400)await new Promise(r=>setTimeout(r,100));log.push(n+' '+w.eval('out.done')+' '+(w.eval('out.err')||'')+' '+w.eval('errs').join('|').slice(0,900));f.remove()}log.done=1})()
+</script>
