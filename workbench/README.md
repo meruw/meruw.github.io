@@ -32,6 +32,8 @@ rounded nose of the cat are also part of this demo and are not on the live site 
 
 ### The five that are being repainted
 
+**`HANDOFF.md` has the latest state of these five and what comes next. Build them with `python build.py next`.**
+
 `parts/dew.js`, `mirror.js`, `cape.js`, `glint.js` and `drift.js` (with `cloth.js`) are the first painted versions.
 They run, but they were turned down: they do not look enough like their references and do not feel like them. They are
 switched on only so that the demo has no gaps. A second version that used the photographs themselves was dropped too,

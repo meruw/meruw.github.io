@@ -1,0 +1,7 @@
+<!doctype html><title>steady</title><body><script>
+// does a place flicker? ?p=Name&w=&h=  mean and largest change from one frame to the next, and how many points jump, over one second
+const q=new URLSearchParams(location.search),W=+q.get('w')||960,H=+q.get('h')||600,wait=t=>new Promise(r=>setTimeout(r,t));window.out={};
+(async()=>{for(const name of (q.get('p')||'Glint lily,Opal tide').split(',')){const f=document.createElement('iframe');f.width=W;f.height=H;f.src='/magic-test.html?seed=7&v='+Date.now()+'&palette='+encodeURIComponent(name)+'&name=curl%20up';document.body.append(f);await new Promise(r=>f.onload=r);const w=f.contentWindow;let bad='';w.console.error=(...a)=>{bad+=a.join(' ').slice(0,300)};await wait(2500);let n=0;while(w.document.documentElement.classList.contains('typing')&&n++<900)w.__tick(1/60);w.__tick(12);
+const c=document.createElement('canvas');c.width=W/2;c.height=H/2;const x=c.getContext('2d',{willReadFrequently:true});let last=null;const means=[],jumps=[];for(let k=0;k<60;k++){w.__tick(1/60);x.drawImage(w.document.querySelector('canvas.stage'),0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height).data;if(last){let s=0,j=0;for(let i=1;i<d.length;i+=4){const e=Math.abs(d[i]-last[i]);s+=e;if(e>60)j++}means.push(s/(d.length/4));jumps.push(j)}last=d}
+out[name]={mean:+(means.reduce((a,b)=>a+b)/means.length).toFixed(2),worst:+Math.max(...means).toFixed(2),jumps:Math.round(jumps.reduce((a,b)=>a+b)/jumps.length),bad};f.remove()}out.done=1})().catch(e=>out.err=String(e.stack))
+</script>
