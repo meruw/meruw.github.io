@@ -111,7 +111,7 @@
     'Snow country': '#101521', 'Lantern dusk': '#05030c', 'Tottori dunes': '#27170d', 'Autumn ridge': '#260c05',
     'Persimmon haze': '#361311', 'Plum ember': '#070a18', 'Shrine gate': '#280a0c', 'Red horizon': '#2d0609',
     'Drift lace': '#030c48', 'Last sun': '#0d0706', 'First frost': '#060e1b', 'Amber cut': '#0b0613', 'Soul light': '#0f0a0a',
-    'Dew peony': '#07090f', 'Mirror rose': '#12140f', 'Lily cape': '#12151a', 'Glint lily': '#070d0c', 'Plume drift': '#131217'
+    'Dew peony': '#07090f', 'Mirror rose': '#0a1110', 'Lily cape': '#12151a', 'Glint lily': '#070d0c', 'Plume drift': '#131217'
   };
 
   // ---- and the four colours that say most about it, measured from the same picture. The opening is painted with
@@ -146,7 +146,7 @@
     'Amber cut': ['#eeac17', '#dc72ff', '#827ffe', '#ebd90f'],
     'Soul light': ['#c67d60', '#afa0e5', '#bf7c8b', '#d7bee5'],
     'Dew peony': ['#d09ae4', '#9c9ae0', '#f0c4ec', '#e4e8ff'],
-    'Mirror rose': ['#f4b8cc', '#a8cc9c', '#e4b48c', '#b9dcf0'],
+    'Mirror rose': ['#f4b8cc', '#9cc8a4', '#e6c98c', '#dff0e6'],
     'Lily cape': ['#d890b0', '#88a8c0', '#e4b8cc', '#e4ecf2'],
     'Glint lily': ['#ecd890', '#9cb0f0', '#94d4c8', '#fff0c8'],
     'Plume drift': ['#e8cc98', '#e4a8ac', '#a8b0c4', '#fbf0e4']

@@ -21,10 +21,10 @@
   const mould = () => {
     const v = [], ix = [];
     const sheet = (nu, nv, at, kind, luck, extra = 0, hinge = [0, 0, 0, 0, 0, 0, 0, 0]) => {      // a surface at(u, s): u across from -1 to 1, s along from 0 to 1
-      const o = v.length / MESH, e = 1e-3;
+      const o = v.length / MESH, e = 1e-3;      // a fourth number in what `at` returns is how light it is there, for petals that are painted (extra 4 to 7)
       for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
         const u = i / nu * 2 - 1, s = j / nv, p = at(u, s), s_ = min(max(s, .004), .996), a = at(u + e, s_), b = at(u - e, s_), c = at(u, s_ + e), d = at(u, s_ - e), n = unit(cross(a.map((x, k) => x - b[k]), c.map((x, k) => x - d[k])));
-        v.push(...p, u, ...n, s, kind, luck, extra, 0, ...hinge); if (i < nu && j < nv) { const q = o + j * (nu + 1) + i; ix.push(q, q + 1, q + nu + 1, q + 1, q + nu + 2, q + nu + 1); }
+        v.push(p[0], p[1], p[2], u, ...n, s, kind, luck, extra, p[3] || 0, ...hinge); if (i < nu && j < nv) { const q = o + j * (nu + 1) + i; ix.push(q, q + 1, q + nu + 1, q + 1, q + nu + 2, q + nu + 1); }
       }
     };
     // a petal leaves the axis at `az`; `rise` is its angle to the ground at the base and at the tip; `wait`, from 0 to 1, how late it opens
@@ -66,17 +66,27 @@
   const PACK = `vec4 pack(float d) { vec4 e = fract(clamp(d, 0., .9999) * vec4(1., 255., 65025., 16581375.)); return e - e.yzww * vec4(1. / 255., 1. / 255., 1. / 255., 0.); } float unpack(vec4 e) { return dot(e, vec4(1., 1. / 255., 1. / 65025., 1. / 16581375.)); }`;
 
   // one view of a flower. turn: how the world stands before the eye; sunny, airy: the same for this moment's sun and sky
-  const PETAL_V = `precision highp float; attribute vec4 a, b, c, d, e; uniform mat3 turn, sunny, airy; uniform vec4 lens; uniform float zoom, low, ajar; varying vec3 N, S_, A_, P_; varying vec4 k; varying vec2 uv;
+  const PETAL_V = `precision highp float; attribute vec4 a, b, c, d, e; uniform mat3 turn, sunny, airy; uniform vec4 lens; uniform float zoom, low, ajar; varying vec3 N, S_, A_, P_; varying vec4 k; varying vec2 uv; varying float tone_;
     // where a petal is hinged. d: along which line, how much it has to rise to close   e: a point of it, how late it opens
     vec3 about(vec3 v, vec3 t, float f) { return v * cos(f) + cross(t, v) * sin(f) + t * dot(t, v) * (1. - cos(f)); }
     // shut, a petal also bends inward, so that the bud is a drop; the stamens are drawn in at its heart
     void main() { float shut = (1. - smoothstep(0., 1., ajar * 1.6 - .6 * e.w)) * step(.0001, d.w), heart = step(.5, c.x) * step(c.x, 1.5), f = shut * (d.w + (1. - heart) * .5 * (b.w - .5)); vec3 q_ = a.xyz - e.xyz; q_ -= d.xyz * dot(q_, d.xyz) * .6 * shut * step(1.5, c.z);      // the broad petals of a rose are also folded round it
-      vec3 p = e.xyz + about(q_, d.xyz, f) * (1. - .55 * heart * shut), o = turn * p; P_ = p; N = about(b.xyz, d.xyz, f); uv = vec2(a.w, b.w); k = vec4(c.xyz, shut); S_ = sunny * p; A_ = airy * p; gl_Position = vec4(o.xy * zoom + vec2(0., low) + lens.xy + lens.zw * o.z, -o.z * .3, 1.); }`;
+      vec3 p = e.xyz + about(q_, d.xyz, f) * (1. - .55 * heart * shut), o = turn * p; P_ = p; N = about(b.xyz, d.xyz, f); uv = vec2(a.w, b.w); k = vec4(c.xyz, shut); tone_ = c.w; S_ = sunny * p; A_ = airy * p; gl_Position = vec4(o.xy * zoom + vec2(0., low) + lens.xy + lens.zw * o.z, -o.z * .3, 1.); }`;
   const DEPTH_F = `precision highp float; varying vec3 N, S_, A_, P_; varying vec4 k; varying vec2 uv; ${PACK} void main() { gl_FragColor = pack(gl_FragCoord.z); }`;
-  const PETAL_F = `precision highp float; uniform sampler2D sunmap, skymap; uniform mat3 turn, sunny, airy; uniform vec3 dye[4], sun, sky; uniform vec2 much; uniform float zoom, seed, hdr; varying vec3 N, S_, A_, P_; varying vec4 k; varying vec2 uv; ${TOOLS} ${PACK}
+  const PETAL_F = `precision highp float; uniform sampler2D sunmap, skymap; uniform mat3 turn, sunny, airy; uniform vec3 dye[4], sun, sky; uniform vec2 much; uniform float zoom, seed, hdr; varying vec3 N, S_, A_, P_; varying vec4 k; varying vec2 uv; varying float tone_; ${TOOLS} ${PACK}
     // how much light gets here past the other petals: they are thin, and let some of it through
     float reach(sampler2D m, vec3 q, float thin) { vec2 at = q.xy * zoom * .5 + .5; float d = (.5 - unpack(texture2D(m, at)) ) / .15, deep = d - q.z; return mix(1., thin * exp(-max(deep, 0.) * 1.6), smoothstep(.012, .04, deep)); }
     void main() {
+      // petals that are painted, not lit: 4 a petal, whose light is given point by point; 5 a spot of ochre, for a heart; 6 the shade a petal leaves on what is behind it; 7 a stamen
+      // dye: its colour in the deepest fold, in the shade, in the light, and where it is almost burnt
+      if (k.z > 3.5) {
+        float s = uv.y, u = uv.x, dice_ = hash(gl_FragCoord.xy + seed * 7.3), much_, t = tone_; vec3 c;
+        if (k.z > 6.5) { much_ = smoothstep(1., .4, abs(u)); c = mix(vec3(.3, .14, .05), vec3(1.15, .74, .26), t); }      // 7: a stamen
+else if (k.z < 4.5) { float thread = noise(vec2(u * 9. + k.y * 90., s * 2.2 + k.y * 7.)), cloud_ = noise(vec2(u * 2.6 + k.y * 40., s * 3.4 + k.y * 20.)), crease = noise(vec2(u * 4.5 - k.y * 60., s * 6.)); t += .06 * (thread - .5) + .2 * (cloud_ - .5) + .1 * (crease - .5) * s; much_ = smoothstep(1., .86, pow(pow(abs(u), 5.) + pow(max(s * 1.6 - .6, 0.), 5.), .2)) * smoothstep(0., .22, s);
+          c = mix(dye[0], dye[1], smoothstep(-.05, .3, t)); c = mix(c, dye[2], smoothstep(.25, .64, t)); c = mix(c, dye[3], smoothstep(.58, .92, t)); c *= 1. + .6 * smoothstep(.95, 1.35, t); }
+        else { vec2 e = vec2(u, s * 2. - 1.); float r = dot(e, e); much_ = k.z < 5.5 ? mix(.92 * exp(-r * r * 3.), .62 * exp(-r * 2.6), smoothstep(.02, .2, t)) * smoothstep(1., .7, r) : .5 * smoothstep(1., .4, abs(u)) * smoothstep(1., .5, s) * smoothstep(0., .3, s); c = k.z < 5.5 ? mix(mix(dye[0] * vec3(1.62, 1.36, 1.4), vec3(.74, .48, .3), smoothstep(0., .4, t)), vec3(.98, .7, .3), smoothstep(.4, 1., t)) : dye[0] * .85; }
+        if (dice_ > much_) discard; gl_FragColor = vec4(c * hdr, 1.); return;
+      }
       vec3 n = normalize(N), eye = vec3(turn[0][2], turn[1][2], turn[2][2]), base = dye[0], tip = dye[1], warm = dye[2]; float side = dot(n, eye) < 0. ? -1. : 1.; n *= side; float s = uv.y, u = uv.x, luck = k.y, thin = .5, through = .62, gloss = .1; vec3 c;
       if (k.x < .5 && hash(gl_FragCoord.xy + seed * 7.3) * (k.z > 1.5 ? 2.4 : 1.) < .5 * smoothstep(.5, 1., abs(u)) * smoothstep(.1, .5, s) + .42 * smoothstep(.55, 1., s)) discard;      // toward its edge and its tip a petal is so thin that what is behind it shows: some of the views go through
       if (k.x < .5) {                          // a petal: darker threads along it, deeper colour where it starts
@@ -109,11 +119,12 @@
     vec4 tile(vec2 e) { vec2 f = clamp(e * .5 + .5, .004, .996); return texture2D(atlas, (at_.xy + f) / TILES); }
     void main() {
       vec2 p = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) / size.y, u = framed(p); vec4 t = vec4(0.); vec2 e = v; float r = at_.z, fade = 1., hold = 1.;
-      ${torn ? 'if (fall_.x > 0. && u.y < fall_.y) { vec4 w = torn(u); float far_ = min((fall_.y - u.y) * 3. + .08, 1.); e += vec2(w.x, -w.y) / max(size_, .01) * mix(.35, .6, far_); fade = mix(1., w.z, .5) * mix(1., .7, far_); r = max(r, .13 * far_); } else if (at_.w > 1.5) { vec4 w = torn(u); e += vec2(w.x, -w.y) / max(size_, .01); fade = w.z; hold = w.w; } else' : ''} if (at_.w > .5) { vec2 s = slope(afloat(u), T) + touched(p); e += vec2(s.x * .5 + .1 * sin(u.y * 260. + s.y * 9.), s.y * .3) * (.2 + v.y + LOW); fade = .26 * smoothstep(1.1, .0, v.y + LOW) * (.55 + .9 * noise(vec2(u.x * 12., u.y * 90. + s.y * 3.))); r = max(r, .05); }
+${torn ? 'bool through = fall_.x > 0. && u.y < fall_.y; if (through || at_.w > 1.5) { vec4 w = torn(u); float far_ = through ? min((fall_.y - u.y) * 3. + .08, 1.) : 0.; e += vec2(w.x, -w.y) / max(size_, .01) * (through ? mix(.35, .7, far_) : 1.); if (through) { fade = mix(1., w.z, .5) * mix(1., .7, far_); r = max(r, .13 * far_); } else { fade = w.z; hold = w.w; } } else' : ''} if (at_.w > .5) { vec2 s = slope(afloat(u), T) + touched(p); e += vec2(s.x * .5 + .1 * sin(u.y * 260. + s.y * 9.), s.y * .3) * (.2 + v.y + LOW); fade = .26 * smoothstep(1.1, .0, v.y + LOW) * (.55 + .9 * noise(vec2(u.x * 12., u.y * 90. + s.y * 3.))); r = max(r, .05); }
+      ${torn ? 'e += .009 * vec2(sin(u.y * 26. + T * 1.4 + k.y * 9.), cos(u.x * 21. - T * 1.1 + k.y * 7.));      // seen through moving water' : ''}
       e.y -= rush_.y * e.x * e.x; e.x *= 1. + rush_.y * .35 * (e.y + .4); float run = rush_.x * .022; ${torn ? 'if (rush_.y > .01) e *= 1. + dot(e, e) * rush_.y * .16 * sin(atan(e.y, e.x) * 6. - T * 11. + k.y * 30.);      // its petals tremble while it goes fast' : ''}
       if (r > .001 || abs(run) > .004) { for (int i = 0; i < 12; i++) { float n = float(i), an = n * 2.39996, q = sqrt((n + .5) / 12.) * r; t += tile(e + q * vec2(cos(an), sin(an)) + vec2(0., run * ((n + .5) / 12. - .5))); } t /= 12.; } else t = tile(e);
-      ${torn ? `if (fall_.z > .01) {      // light broken by the rings runs over the petals, and a film of air shines along their edges
-        float net = pow(1. - abs(2. * noise(u * vec2(19., 13.) + vec2(T * .45, -T * .6)) - 1.), 5.) + .7 * pow(1. - abs(2. * noise(u * vec2(31., 24.) - vec2(T * .5, T * .4) + 7.) - 1.), 6.); t.rgb *= mix(1., .76 + .62 * net, fall_.z);
+      ${torn ? `float wet = max(fall_.z, at_.w > .5 ? 0. : .8); if (wet > .01) {      // light broken by the surface runs over the petals, always, and more after a fall; then a film of air shines along their edges too
+        float net = net_(mod(u * vec2(11., 12.5) + vec2(0., .5 * sin(u.x * 7. + T * .3)), 6.2832) - 250.); t.rgb *= mix(1., .58 + 1.7 * net, wet); if (at_.w < .5) t.rgb *= mix(vec3(1.), vec3(.84, .82, .93), smoothstep(.42, 1.08, u.y)) * mix(vec3(.76, .74, .84), vec3(1.12, 1.06, 1.07), smoothstep(-.7, .42, v.y));      // the deeper it is, the more of its warmth the water has taken
         t.rgb += vec3(.55, .68, .66) * hdr * 4. * t.a * (1. - t.a) * fall_.z * fall_.z * (.35 + smoothstep(.45, .8, noise(u * 90. + T * 1.3))) * .28; }
       if (fall_.x > 0.) { float line = (u.y - fall_.y) / .0045; t.rgb += vec3(.8, .95, .9) * hdr * t.a * exp(-line * line) * .55; } t *= fall_.w;      // where the surface cuts it` : ''}
       float glim = .82 + .36 * noise(u * 9. + vec2(T * .33, -T * .27) + k.y * 9.); t.rgb *= tint.rgb * k.x * glim * fade * (mix(DUSK, vec3(1.), grown(k.z, 1.3) * (1. - deep_)) + .35 * fresh(k.z)); t *= ${torn ? 'at_.w > 1.5 ? hold : ' : ''}mix(1., fade * 1.4, min(at_.w, 1.)); t.rgb = mix(t.rgb, mist * t.a * hdr * mix(DUSK.r * .7, 1., grown(k.z, 1.6) * (1. - deep_)), tint.w * smoothstep(.02, .2, max(t.r, t.g) / max(t.a * hdr, .001))); gl_FragColor = t;
@@ -178,6 +189,7 @@
     if (kind !== gl.UNSIGNED_BYTE) { const t = cloth(4, 4); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) kind = gl.UNSIGNED_BYTE; drop(t); } if (kind === gl.UNSIGNED_BYTE) hdr = .25;
 
     let blooms = null, atlas = null, bench = null, busy = true, laid = null, floats = null, sparks = null, sheets = null, painted = null, wet = false;
+    // numbers go in by how many they are: 9 are a matrix, 12 are four vec3, more than 12 are vec4. So a list of vec4 needs at least four of them
     const vary = (u, all_) => { for (const k in u) { const v = all_[k]; if (v == null) continue; if (typeof v === 'number') gl.uniform1f(u[k], v); else if (v.t) { gl.activeTexture(gl.TEXTURE0 + v.on); gl.bindTexture(gl.TEXTURE_2D, v.t); gl.uniform1i(u[k], v.on); } else if (v.length === 9) gl.uniformMatrix3fv(u[k], false, v); else if (v.length === 12) gl.uniform3fv(u[k], v); else if (v.length > 12) gl.uniform4fv(u[k], v); else gl['uniform' + v.length + 'fv'](u[k], v); } };
     const on = (c, n) => ({ t: c.t, on: n });
     const flat = (q, to, what) => { gl.bindFramebuffer(gl.FRAMEBUFFER, to.f); gl.viewport(0, 0, to.w, to.h); gl.useProgram(q.p); vary(q.u, what); gl.bindBuffer(gl.ARRAY_BUFFER, quad); const at = gl.getAttribLocation(q.p, 'a'); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disableVertexAttribArray(at); };

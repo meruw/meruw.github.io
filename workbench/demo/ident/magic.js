@@ -222,7 +222,8 @@
     if (was < 1 && line.front > 0) { const a = near(was), b = line.front >= 1 ? dots.length : near(line.front); for (let i = 0; i < 4; i++) { const q = dots[min(dots.length - 1, a + Math.floor(random() * (max(b, a + 1) - a)))]; if (q) motes.push({ x: star.x, y: star.y, to: q, t: 0, life: .22 + random() * .34, bow: random() * 2 - 1, hue: random() }); } }
     motes = motes.filter(m => (m.t += STEP) < m.life); if (line.front > .3 && random() < .04) { const q = dots[Math.floor(random() * near(clamp(line.front - .25, 0, 1)))]; if (q) sparks.push({ x: q[0], y: q[1], vx: 0, vy: 0, r: 3 + random() * 6, t: 0, life: .35 + random() * .4 }); }
     while (line.plan.length && t >= line.plan[0].at) { const q = line.plan.shift(); q.t = clock; steps.push(q); if (!q.last) burst(q.x, q.y - 2, 4, .6); }
-    if (!cache.cat || R && !R.ready() && t < LEAP + 2) return; if (touch || t >= LEAP) enter();
+    // the ring does not open on a place that is not ready yet: on a slow machine the bubble waits for it a little
+    if (!cache.cat || R && !R.ready() && t < LEAP + 2 || den.su && !den.su.awake() && !den.su.dead() && t < LEAP + 5) return; if (touch || t >= LEAP) enter();
   }
   function enter() {
     const [x, y] = touch || line.from; wake_ = wake_.slice(-14); if (dusky && gl) {
