@@ -25,25 +25,21 @@ Script addresses in `magic.html` carry `?v=NN`: raise it after a change, or the 
 | Opal tide | approved, do not touch |
 | Rain lotus | approved, do not touch |
 | Cloudbreak | removed on purpose, do not bring it back |
-| Dew peony, Mirror rose, Lily cape, Glint lily, Plume drift | to be repainted, see below |
+| Dew peony, Glint lily, Lily cape, Mirror rose, Plume drift | repainted and approved, do not touch |
 
 Everything else in the list of palettes was approved earlier. The new opening, the bubbles that change place and the
 rounded nose of the cat are also part of this demo and are not on the live site yet.
 
-### The five that are being repainted
+### The five that were repainted
 
-**`HANDOFF.md` has the latest state of these five and what comes next. Build them with `python build.py next`.**
+**`HANDOFF.md` says how each of them is made and what comes next. Build them with `python build.py next`.**
 
-`parts/dew.js`, `mirror.js`, `cape.js`, `glint.js` and `drift.js` (with `cloth.js`) are the first painted versions.
-They run, but they were turned down: they do not look enough like their references and do not feel like them. They are
-switched on only so that the demo has no gaps. A second version that used the photographs themselves was dropped too,
-because that is not painting them. The goal now: get as close as possible to each reference, from nothing; **the feel
-matters most**.
+`parts/dew.js`, `mirror.js`, `cape.js`, `glint.js` and `drift.js` (with `cloth.js`) are the first painted versions, and
+they were turned down: they do not look enough like their references and do not feel like them. A second version that
+used the photographs themselves was dropped too, because that is not painting them. The goal: get as close as possible
+to each reference, from nothing; **the feel matters most**.
 
-`parts/next/` holds the new attempt: `brush.js`, the shared tools, and `mirror.js`, the first place made with them.
-`python build.py next` switches them on. It has only just started: nothing in it has been
-judged by eye yet, and in the last run `twin.html?n=mirror` never got as far as drawing it. Why was not looked into:
-that is the first thing to do.
+`parts/next/` holds the ones in use. All five are approved.
 
 How it is meant to be painted:
 
@@ -68,6 +64,7 @@ both again with the eyes half closed. It needs the references in `demo/refs4/` a
 - `five.html?w=850&h=995&keep=name&only=Name` one picture per place, with the cat
 - `birth.html?p=Name&t=9&crop=x,y,w,h&keep=name` one place, or a piece of it
 - `cost.html?n=opal,dew` milliseconds to lay out and per frame
+- `popb.html?palette=Moss%20light&into=Name&t=.6,1.4,5` opens a place through a bubble (it uses `magic-hooks.html`)
 - `magic-still.html` the page for people who ask for less motion
 - `record1.html?t=12&only=Name` films a place (needs `python keep.py clips` running, and the page opened on 127.0.0.1)
 
