@@ -170,7 +170,7 @@
     'sudo touch belly', 'mount /dev/shelf', 'kill -9 mouse', 'rm -rf curtains', 'chmod +x claws', 'cd ~/lap', 'ls ~/boxes', 'find / -name treats', 'grep -r tuna ~',
     'git push --off-table', 'git blame dog', 'git checkout box', 'git pull yarn', 'yarn add yarn', 'brew install catnip', 'pip install purr', './fine-tuna.sh'
   ], asks = new URLSearchParams(location.search), HAND = '"LINE Seed JP", system-ui, sans-serif';
-  const PADS = [[0, .3, .54, .42], [-.62, -.16, .23, .28], [-.22, -.56, .23, .29], [.22, -.56, .23, .29], [.62, -.16, .23, .28]], LEAP = 2.78, WRITE = .7;      // a pad and four toes; when it lands; how long it writes
+  const PADS = [[0, .3, .54, .42], [-.62, -.16, .23, .28], [-.22, -.56, .23, .29], [.22, -.56, .23, .29], [.62, -.16, .23, .28]], LEAP = 2.78, HANG = 2.5, WRITE = .7;      // a pad and four toes; when it lands; when it stops in the air; how long it writes
   let line = null, drop = null, dropped = 0, touch = null, begun = -1, entered = -1, shown = -1, steps = [], trail = [], wake_ = [], foam = [], specks = [], motes = [], dusky = false, lettered = false; const hush = () => typed && entered < 0;
   document.fonts.load(`400 20px ${HAND}`, '$ meow').then(() => { lettered = true; }, () => { lettered = true; });
   function compose() {                            // who comes, from where, and when
@@ -182,11 +182,13 @@
     // points of the letters, from left to right, for the dust to fall on and for the glints
     const s = document.createElement('canvas'), o = s.getContext('2d', { willReadFrequently: true }); s.width = Math.ceil(wide) + 4; s.height = Math.ceil(fs * 2); paint(o, 1, 2, s.height / 2); const d = o.getImageData(0, 0, s.width, s.height).data;
     for (let i = 0; i < s.width; i += 2) for (let j = 0; j < s.height; j += 2) if (d[(j * s.width + i) * 4 + 3] > 110) line.dots.push([x + i - 2, y + j - s.height / 2]);
-    // the way of the bubble, as moments: it floats in from the left, dips to touch the water, goes up and over the
-    // words, makes a small loop back, and falls
-    const lift = S * .24, high = min(y - S * .56, cy), low = narrow ? floor + S * 1.1 : floor + S * .02, kx = narrow ? W * .55 : max(W * .11, x * .38), way = narrow ? -1 : 1, skim = S * .17 * way;      // on a phone it comes from the right, where there is room for the curve
-    line.kiss = [[.36, kx - skim * .5], [.45, kx + skim * .7]].map(([t, x]) => [t, x, low]);
-    line.way = [[0, narrow ? W + 50 : -50, narrow ? low - S * 1.3 : shore - S * .5], [.17, narrow ? W * .9 : kx * .42 - 14, low - S * (narrow ? .5 : .3)], [.34, kx - skim, low - 4], [.47, kx + skim, low - 3], [.72, narrow ? W * .13 : kx + (x - kx) * .56, narrow ? (low + y) / 2 + S * .1 : shore - S * .06], [.98, x - S * .06, min(y - lift * 1.05, shore - S * .1)], [1.38, cx, min(y - lift * .84, shore - S * .04)], [1.74, x + wide + S * .05, min(y - lift * 1.15, shore - S * .12)], [2.02, x + wide - S * .04, high], [2.3, cx + S * .02, high + S * .04], [2.52, cx, high], [LEAP, cx, ground]];
+    // the way of the bubble, in one stroke: it comes down from the left, skims the water, rises over the words, curls
+    // back at the end of them and hangs there, at the highest point, before it falls
+    const low = narrow ? floor + S * 1.1 : floor + S * .02, kx = narrow ? W * .55 : max(W * .11, x * .38), skim = narrow ? -S * .12 : S * .12, half = max(wide / 2, S * .36), high = y - S * .86;      // on a phone it comes from the right, where there is room for the curve
+    const rise = [[x + wide * .08, y - S * .29], [cx + half * .72, y - S * .43], [cx + half + S * .1, y - S * .64], [cx + half * .62, y - S * .83], [cx, high]];
+    line.way = stroke([...(narrow ? [[W + 50, low - S * 1.3], [kx - skim, low - 5], [kx + skim, low - 5], [W * .1, (low + y) / 2 + S * .12]] : [[-50, shore - S * .5], [kx - skim, low - 5], [kx + skim, low - 5]]), ...rise], HANG);
+    let t = 0, was = line.way(0)[0]; line.kiss = []; for (const at of [kx - skim * .4, kx + skim]) { while (t < 1 && (line.way(t)[0] - at) * skim < 0) t += STEP / 2; line.kiss.push([t, at, low]); }
+    for (t = .5; t < 1.6; t += STEP) { const now_ = line.way(t)[0]; if (was < x && now_ >= x) break; was = now_; } line.over = t; line.reach = 0;      // when it gets to the first letter
     const A = narrow ? [W * .2, H * 1.0] : [min(W * .06, cx - S * 2.2), min(H * .99, floor + (H - floor) * .86)], B = [cx - S * .34, ground + S * .1], bend = narrow ? S * .55 : -S * .16, big = y => S * (.09 + .135 * clamp((y - shore) / max(1, H - shore), 0, 1));
     const path = u => { const e = 1 - u, h = 4 * u * e; return [A[0] * e + B[0] * u + (narrow ? h * bend : 0), A[1] * e + B[1] * u + (narrow ? 0 : h * bend)]; }, n = narrow ? 7 : 8;
     for (let i = 0; i < n; i++) {
@@ -200,11 +202,20 @@
     g.shadowColor = 'transparent'; g.shadowBlur = g.shadowOffsetX = 0; g.fillStyle = '#f00'; paint(g, k, pad * k, c.height / 2);
     R.words(c); line.box = [(x - pad) / H, (y - tall / 2) / H, (wide + pad * 2) / H, tall / H]; line.type = [x / H, wide / H, WRITE, fs / H];
   }
-  function flown(t) {                             // a smooth line through those moments
-    const K = line.way, n = K.length - 1; let i = 0; while (i < n - 1 && t > K[i + 1][0]) i++; const a = K[i], b = K[i + 1], o = K[max(0, i - 1)], q = K[min(n, i + 2)], h = b[0] - a[0], u = clamp((t - a[0]) / h, 0, 1);
-    if (i === n - 1) return [a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u * u];                // it falls
-    return [1, 2].map(k => { const m0 = (b[k] - o[k]) / (b[0] - o[0]) * h, m1 = i === n - 2 ? 0 : (q[k] - a[k]) / (q[0] - a[0]) * h, v = u * u, c = v * u; return (2 * c - 3 * v + 1) * a[k] + (c - 2 * v + u) * m0 + (3 * v - 2 * c) * b[k] + (c - v) * m1; });
+  // One curve through a few points without a corner anywhere (a natural cubic spline), and a pace that only slows down:
+  // where a moment of the journey is on it.
+  function stroke(P, time) {
+    const n = P.length - 1, T = [0]; for (let i = 1; i <= n; i++) T[i] = T[i - 1] + hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]) ** .6;
+    const bend = [0, 1].map(k => {
+      const b = [1], c = [0], d = [0], m = []; for (let i = 1; i <= n; i++) { const h = T[i] - T[i - 1], g = i < n ? T[i + 1] - T[i] : 0, w = i < n ? h / b[i - 1] : 0; b[i] = i < n ? 2 * (h + g) - w * c[i - 1] : 1; c[i] = g; d[i] = i < n ? 6 * ((P[i + 1][k] - P[i][k]) / g - (P[i][k] - P[i - 1][k]) / h) - w * d[i - 1] : 0; }
+      for (let i = n; i >= 0; i--) m[i] = (d[i] - (i < n ? c[i] * m[i + 1] : 0)) / b[i]; return m;
+    });
+    const at = t => { let i = 0; while (i < n - 1 && t > T[i + 1]) i++; const h = T[i + 1] - T[i], a = (T[i + 1] - t) / h, b = 1 - a; return [0, 1].map(k => a * P[i][k] + b * P[i + 1][k] + ((a ** 3 - a) * bend[k][i] + (b ** 3 - b) * bend[k][i + 1]) * h * h / 6); };
+    const M = 400, N = 150, L = [], pace = [0]; for (let i = 0, s = 0, p = P[0]; i <= M; i++) { const q = at(T[n] * i / M); s += hypot(q[0] - p[0], q[1] - p[1]); L.push([s, q[0], q[1]]); p = q; }
+    for (let i = 1; i <= N; i++) { const u = ((i - .5) / N) ** .66; pace[i] = pace[i - 1] + 1 - u * u * (3 - 2 * u); }
+    return t => { const q = clamp(t / time, 0, 1) * N, i = min(N - 1, Math.floor(q)), s = (pace[i] + (pace[i + 1] - pace[i]) * (q - i)) / pace[N] * L[M][0]; let a = 0, b = M; while (b - a > 1) { const m = a + b >> 1; if (L[m][0] <= s) a = m; else b = m; } const k = clamp((s - L[a][0]) / (L[b][0] - L[a][0] || 1), 0, 1); return [L[a][1] + (L[b][1] - L[a][1]) * k, L[a][2] + (L[b][2] - L[a][2]) * k]; };
   }
+  function flown(t) { const [x, y] = line.way(t), u = clamp((t - HANG) / (LEAP - HANG), 0, 1); return [x + (cx - x) * u, y + (line.from[1] - y) * u * u]; }      // and then it falls
   function drift() {                              // the thread, the dust and the small bubbles, once they are loose
     while (wake_.length && clock - wake_[0][2] > LINGER) wake_.shift();
     if (specks.length) { for (const q of specks) { q.t += STEP; q.x += q.vx; q.y += q.vy; q.vx *= .97; q.vy = q.vy * .985 + (q.g || .006); } specks = specks.filter(q => q.t < q.life); }
@@ -218,7 +229,7 @@
     for (let i = fast > 60 ? 2 : random() < .3 ? 1 : 0; i--;) { const u = random(); specks.push({ x: star.x + (px - star.x) * u + random() * 12 - 6, y: star.y + (py - star.y) * u + random() * 12 - 6, vx: (star.x - px) * .05 + random() * .5 - .25, vy: random() * .5 - .2, t: 0, life: .5 + random() * .9, h: random() }); }
     if (fast > 140 && random() < .2) foam.push({ x: star.x + random() * 10 - 5, y: star.y + random() * 14 - 7, vx: (star.x - px) * .1, r: 1.6 + 5 * random() ** 2.4, t: 0, life: .8 + random() * 1.1, k: Math.floor(random() * 5) });
     // the dust it lets fall over the words; and once they are there, a glint now and then
-    const was = line.front, { dots } = line; line.front = max(t > 1.74 ? line.front + STEP / WRITE : line.front, t < .96 ? 0 : (star.x - line.x) / line.wide); const near = v => { const x = line.x + v * line.wide; let a = 0, b = dots.length; while (a < b) { const m = a + b >> 1; if (dots[m][0] < x) a = m + 1; else b = m; } return a; };
+    const was = line.front, { dots } = line; if (t >= line.over) { line.reach = max(line.reach, (star.x - line.x) / line.wide); line.front = max(line.front, min(line.front + STEP / WRITE, line.reach > .98 ? 2 : line.reach)); } const near = v => { const x = line.x + v * line.wide; let a = 0, b = dots.length; while (a < b) { const m = a + b >> 1; if (dots[m][0] < x) a = m + 1; else b = m; } return a; };
     if (was < 1 && line.front > 0) { const a = near(was), b = line.front >= 1 ? dots.length : near(line.front); for (let i = 0; i < 4; i++) { const q = dots[min(dots.length - 1, a + Math.floor(random() * (max(b, a + 1) - a)))]; if (q) motes.push({ x: star.x, y: star.y, to: q, t: 0, life: .22 + random() * .34, bow: random() * 2 - 1, hue: random() }); } }
     motes = motes.filter(m => (m.t += STEP) < m.life); if (line.front > .3 && random() < .04) { const q = dots[Math.floor(random() * near(clamp(line.front - .25, 0, 1)))]; if (q) sparks.push({ x: q[0], y: q[1], vx: 0, vy: 0, r: 3 + random() * 6, t: 0, life: .35 + random() * .4 }); }
     while (line.plan.length && t >= line.plan[0].at) { const q = line.plan.shift(); q.t = clock; steps.push(q); if (!q.last) burst(q.x, q.y - 2, 4, .6); }
@@ -343,7 +354,7 @@
     holds[i] = deck.splice(deck.findIndex(free), 1)[0]; const w = { dress: window.MERUW.dress(holds[i]), place: PLACES[holds[i]] }; colour(w); marbles[i] = bead(HUES[i], w.hues[0]); marbles[i].lamps = w.hues[0]; if (shelf[i] && shelf[i] !== den.stock) shelf[i].drop(); shelf[i] = stock(w.place);
   }
   function bubbleAt(x, y, more = 12) {
-    if (hush() || forming() || bloom || dawn < .6 || !still && (popped < 0 || clock - popped < 1.6)) return -1; let best = -1, near = 1e9;
+    if (hush() || forming() || bloom || window.MERUW.extra && window.MERUW.extra.quiet || dawn < .6 || !still && (popped < 0 || clock - popped < 1.6)) return -1; let best = -1, near = 1e9;
     spots.forEach((q, i) => { if (!q || grown[i] < .6 || i > 3 && !(q.lone && pointer.x < -1e3)) return; const d = hypot(q.x - x, q.y - y) - q.r - more; if (d > 0 || d > near) return; if (!q.front && i !== picked && owner[Math.floor(q.y / ch) * cols + Math.floor(q.x / cw)] >= 0) return; best = i; near = d; });      // behind the cat it is out of reach
     return best;
   }
@@ -356,7 +367,7 @@
   }
   function tend() {
     if (popped > 0 && clock - popped > 1.2 && !holds.length) { for (let i = 0; i < 5; i++) deal(i); if (window.MERUW.nursery) window.MERUW.nursery.open(); } if (!soap && window.MERUW.bubble && popped > 0 && clock - popped > .9) soap = window.MERUW.bubble();
-    rehearse(); airy += ((bloom && bloom.t > 0 ? 0 : 1) - airy) * (bloom ? .1 : .03);
+    rehearse(); airy += ((bloom && bloom.t > 0 || window.MERUW.extra && window.MERUW.extra.quiet ? 0 : 1) - airy) * (bloom ? .1 : .03);
     if (!bloom && holds.length) {
       const at = name === 'cat' && pointer.x > -1e3 ? bubbleAt(pointer.x, pointer.y) : -1; if (at !== picked) { if (picked >= 0) leftAt = clock; picked = at; pickedAt = clock; document.body.style.cursor = at < 0 ? '' : 'pointer'; }
       if (picked >= 0 && (!guest || guest.i !== picked) && clock - pickedAt > .09) invite(picked); if (guest && picked !== guest.i && clock - leftAt > 2.5) dismiss();
@@ -408,7 +419,7 @@
   // ---- drawing characters ----
   // Each one is queued as x, y, glyph, colour, opacity, size, then sent in one go. The sheet holds
   // the ramp in white (WebGL tints it) plus a soft dot that gives bright characters their glow.
-  const FIELDS = 8, queue = new Float32Array(40000 * FIELDS), DOT = RAMP.length;
+  const FIELDS = 8, queue = new Float32Array(80000 * FIELDS), DOT = RAMP.length;
   const sheet = document.createElement('canvas'), stx = sheet.getContext('2d');
   let queued = 0, side = 0, scale = 1, prog, uni;
   const put = (x, y, g, tint, a, size, hue = 0, film = 0) => {
@@ -525,9 +536,10 @@
   // to where the heading ends. The painting keeps quiet there.
   let planting = 0, restock = 0, planted = false, text = [.5, .5, .15, .4, .7], names = .3, broad = 1.75, far = 2;
   function measure() {
-    const box = e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); }, right = q => max(0, ...[...document.querySelectorAll(q)].map(e => box(e).right));
-    names = right('.saves b, footer') / H;      // all there is to read while the cat sleeps
-    text = [right('header h1, header p') / H, max(right('.saves b') + 24, right('.saves small') + 24, right('footer')) / H, box(document.querySelector('header')).bottom / H, box(document.querySelector('.saves')).top / H, box(document.querySelector('.saves')).bottom / H];
+    const list = [...document.querySelectorAll('.saves:not(.loose)')].find(e => e.getClientRects().length) || document.querySelector('.saves'), box = e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); }, right = q => max(0, ...[...document.querySelectorAll(q)].map(e => box(e).right));
+    names = right('.saves:not(.loose) b, footer') / H;      // all there is to read while the cat sleeps
+    text = [right('header h1, header p') / H, max(right('.saves:not(.loose) b') + 24, right('.saves:not(.loose) small') + 24, right('footer')) / H, box(document.querySelector('header')).bottom / H, box(list).top / H, box(list).bottom / H];
+    if (document.querySelector('.loose:target')) { names = text[1] = .68 * W / H - .34 * 1.12; text[3] = .14; text[4] = .9; }      // the toys beside the cat want a quiet place too
   }
   function resize() {
     W = root.clientWidth; H = innerHeight; measure();
@@ -596,9 +608,9 @@
       const want = name === 'cat' ? -.5 + .22 * sin(clock * .35) : .65 * sin(clock * .7);
       yaw = Math.atan2(sin(yaw), cos(yaw)); yaw += (want - yaw) * .025;
     }
-    const awake = clock - moved < DOZE, seen = awake && pointer.x > -1e3;
-    const toYaw = (seen ? clamp((pointer.x - cx) / (W * .5), -1, 1) * .5 : awake ? -.15 : -.06) - yaw;   // where the face ends up, whatever the body does
-    const toPitch = seen ? clamp((pointer.y - cy) / (H * .6), -1, 1) * .4 : awake ? 0 : .17;
+    const eye = window.MERUW.extra && window.MERUW.extra.gaze || pointer; if (window.MERUW.extra && window.MERUW.extra.gaze) moved = max(moved, clock - 2); const awake = clock - moved < DOZE, seen = awake && eye.x > -1e3;
+    const toYaw = (seen ? clamp((eye.x - cx) / (W * .5), -1, 1) * .5 : awake ? -.15 : -.06) - yaw;   // where the face ends up, whatever the body does
+    const toPitch = seen ? clamp((eye.y - cy) / (H * .6), -1, 1) * .4 : awake ? 0 : .17;
     headYaw += ((name === 'cat' ? clamp(toYaw, -.9, .9) : 0) - headYaw) * .07; headPitch += (toPitch - headPitch) * .06;
     if (clock > blinkAt + .2) blinkAt = clock + 2.5 + random() * 4;
     const open = awake && !moving && born >= 0 && !(clock > blinkAt) && (woke < 0 || popped >= 0 && clock - popped > .05) || changed && moving ? 1 : 0;
@@ -829,14 +841,17 @@
       if (purring) { const d = hypot(px - hand[0], py - hand[1]), c = .5 + .5 * cos((d / long - hum) * TAU), k = joy * c * c * max(0, 1 - d / (S * 2)); film[i] = min(.95, film[i] + .5 * k); hue[i] += .16 * k; lum[i] = min(1, lum[i] + .1 * k); }
       if (pale) { if (popped < 0) film[i] *= .4; else { const d = front - hypot(px - pop[0], py - pop[1]), k = soft(-band, band, d), edge = Math.exp(-((d / band) ** 2) * 2.4) * max(0, 1 - dyed / 2.2); film[i] = min(.95, film[i] * (.4 + .6 * k) + .5 * edge); hue[i] += .22 * edge; lum[i] = min(1, lum[i] + .3 * edge); } }
     }
-    // close pinholes: an empty cell with filled neighbours on both sides borrows one of them
-    for (let at = cols * 2; at < owner.length - cols * 2; at++) {
-      if (owner[at] !== -1) continue;
-      const l = owner[at - 1], q = owner[at + 1], u = owner[at - cols], d = owner[at + cols];
-      if (l >= 0 && q >= 0) owner[at] = -2 - l; else if (u >= 0 && d >= 0) owner[at] = -2 - u;
-      else if (u >= 0 && owner[at + cols * 2] >= 0) owner[at] = -2 - u; else if (d >= 0 && owner[at - cols * 2] >= 0) owner[at] = -2 - d; else if (l >= 0 && owner[at + 2] >= 0) owner[at] = -2 - l; else if (q >= 0 && owner[at - 2] >= 0) owner[at] = -2 - q;      // and so does a gap of two
+    // close the pores: a cell that nobody owns, or through which something further back can be seen, borrows from the
+    // cells at both sides of it, at most two apart, so the space between the legs and beside the ears stays open
+    const sides = [[-1, 1], [-cols, cols], [-1, 2], [1, -2], [-cols, cols * 2], [cols, -cols * 2]];
+    for (let pass = moving ? 1 : 3, more = true; pass-- && more;) {
+      more = false;
+      for (let at = cols * 2; at < owner.length - cols * 2; at++) {
+        const z = owner[at] < 0 ? -9 : moving ? 9 : depth[at] + .3; if (!(depth[at - 1] > z || depth[at + 1] > z || depth[at - cols] > z || depth[at + cols] > z)) continue;
+        for (const [p, q] of sides) { const a = at + p, b = at + q; if (depth[a] > z && depth[b] > z) { const from = depth[a] < depth[b] ? a : b; owner[at] = owner[from]; depth[at] = depth[from]; more = true; break; } }
+      }
     }
-    for (let at = 0; at < owner.length; at++) if (owner[at] < -1) owner[at] = -2 - owner[at];
+    if (window.MERUW.extra && window.MERUW.extra.stand) window.MERUW.extra.stand({ W, H, S, cx, cy, floor, clock, star, put, RAMP, DOT, dim, gl: !!gl });
     const water = Math.round(floor / ch), gx = clamp(LX * .03, -.035, .035), gy = clamp(LY * .02 + .055, .03, .075);      // the star's glint in its eyes
     const turned = moving && !forming() ? (clock - changed) / 1.45 : -1, coming = now === cache.cat, there = born < 0 && !still || !cache.cat ? 0 : forming() ? soft(RISE + WEAVE * .5, RISE + WEAVE + .25, clock - born) : turned < 0 ? coming ? 1 : 0 : coming ? soft(.62, 1, turned) : before === cache.cat ? 1 - soft(0, .22, turned) : 0;
     look(there, coming || turned < 0 ? lid * (1 - soft(.1, .75, joy)) : 1, joy > .15, gx, gy); if (there > .01) blushed(there);
@@ -877,7 +892,7 @@
     }
     if (wake_.length || specks.length) ribbon(); if (hush()) prints();
     if (gl) { const b = bloom, k = gl.canvas.height; gl.uniform4f(uni('skirt'), b ? b.x * scale : 0, b ? k - b.y * scale : 0, b && b.t > .15 ? b.r * scale : -1e5, b ? (6 + .05 * b.r) * scale : 1); }
-    flush(); ball();
+    if (window.MERUW.extra && window.MERUW.extra.write) window.MERUW.extra.write(); flush(); ball();
     orrery(true);
     ctx.globalCompositeOperation = 'lighter';
     lights.forEach(([x, y], i) => { const glow = max(0, sin(clock * .55 + i * 2.1)) ** 3 * dim * soft(0, .5, dawn); if (glow > .02) press2(flare, x, y, S * (.16 + .2 * glow), glow * .8); });
@@ -902,7 +917,8 @@
   function frame(t) {
     bank = min(.1, bank + (t - last) / 1000); last = t;
     while (bank >= STEP) { step(); bank -= STEP; }
-    draw(); raf = requestAnimationFrame(frame); if (drop && !drop((performance.now() - dropped) / 1000)) drop = null;
+    if (hush() && begun >= 0) { const { x, y } = star; [star.x, star.y] = flown(clock - begun + bank); wake_.push([star.x, star.y, clock]); draw(); wake_.pop(); star.x = x; star.y = y; } else draw();
+    raf = requestAnimationFrame(frame); if (drop && !drop((performance.now() - dropped) / 1000)) drop = null;
     // too slow for this machine? paint the sky with fewer pixels; it is soft anyway
     if (t - since < 90) slow = slow * .95 + (t - since) * .05; since = t;      // longer gaps are the browser resting, not the page struggling
     if (clock > rest && slow > 22 && clock - eased > 2) {
@@ -956,7 +972,7 @@
     });
   });
   document.body.addEventListener('dragstart', e => e.preventDefault());
-  addEventListener('keydown', e => { if (/^Arrow(Up|Down)$/.test(e.key) && !e.defaultPrevented && document.activeElement === document.body) { e.preventDefault(); links[0].focus(); } });
+  addEventListener('keydown', e => { if (/^Arrow(Up|Down)$/.test(e.key) && !e.defaultPrevented && document.activeElement === document.body && links[0].getClientRects().length) { e.preventDefault(); links[0].focus(); } });
   addEventListener('pointermove', e => {
     if (drag != null && e.isTrusted && !e.buttons) drag = null;      // the button was released out of the window
     if (drag != null) { spin = (e.clientX - drag) * .009; yaw += spin; drag = e.clientX; }
@@ -981,6 +997,8 @@
   document.addEventListener('visibilitychange', run);
   addEventListener('resize', () => { resize(); draw(); });
 
+  // for works-toys.js, which keeps its toys in MERUW.extra: whether the opening is over, a new picture, and that the menu has changed
+  window.MERUW.visit = { lit: () => !hush(), paint() { aim(); draw(); }, room() { clearTimeout(back); show('cat'); delete root.dataset.save; moved = clock; measure(); } };
   window.MERUW.awake = true; const start = () => { if (started) return; started = true; run(); wake(); };
   start();
 })();

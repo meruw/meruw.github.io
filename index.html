@@ -24,7 +24,8 @@
   <script src="/ident/wonders.js?v=5" defer></script>
   <script src="/ident/air.js?v=5" defer></script>
   <script src="/ident/bubble.js?v=5" defer></script>
-  <script src="/ident/magic.js?v=5" defer></script>
+  <script src="/ident/magic.js?v=6" defer></script>
+  <script src="/ident/works-toys.js?v=6" defer></script>
   <script src="/ident/dither.js?v=5" defer></script>
   <style>
     /* Home: a memory card. The window is one colour, the menu floats on it. */
@@ -55,6 +56,22 @@
     .saves a:is(:hover, :focus-visible) b { opacity: 1; transform: translateX(1.4rem); }
     .saves a:is(:hover, :focus-visible) small { opacity: 1; transform: translateX(1.5rem); }
     @media (max-width: 47.5rem) { .card h1 + p { max-width: 19em; } .saves small { opacity: .85; transform: none; padding-top: .15rem; } .saves a { padding: .4rem 0; } .saves b { font-size: 1.75rem; } body.card { justify-content: flex-start; } .saves { margin-top: 44svh; } .card footer { margin-top: auto; padding-top: 1rem; } }
+    /* The projects: the cat's toys, all in sight. The address says whether the menu or the toys are up. */
+    .works, nav:has(.works:target) #menu { display: none; }
+    .works:target { display: block; scroll-margin-top: 100vh; }
+    .card .works:target { position: fixed; inset: 0; width: auto; max-width: none; margin: 0; pointer-events: none; }
+    .works a { position: absolute; left: 0; top: 0; padding: 0; pointer-events: auto; opacity: 0; }
+    .works a b, .works a small { position: absolute; left: 50%; translate: -50%; text-align: center; transform: none; transition: opacity .35s ease; }
+    .works a b { top: calc(100% + .1rem + var(--grown, 0px)); width: max-content; max-width: var(--wide, 9em); font-size: var(--name, 16px); line-height: 1.12; letter-spacing: -.01em; opacity: .92; text-shadow: 0 0 .6em rgb(0 0 0 / .55); text-wrap: balance; }
+    .works a small { top: calc(100% + var(--name, 16px) * 1.45 + .2rem + var(--grown, 0px)); width: 13.5em; line-height: 1.35; padding: 0; opacity: 0; text-shadow: 0 0 .5em rgb(0 0 0 / .95), 0 0 1.2em rgb(0 0 0 / .8); }
+    .works a[data-on] { z-index: 1; }
+    .works:has([data-on]) a:not([data-on]) b { opacity: .4; } .works a[data-on] :is(b, small) { opacity: 1; transform: none; }
+    .pulling body.card { touch-action: none; }
+    .works .back { position: absolute; left: clamp(1.4rem, 4.5vw, 4rem); bottom: calc(clamp(1.4rem, 4vh, 2.6rem) + 2.1rem); }
+    .works .back a { position: static; opacity: 1; padding: .3rem 0; } .works .back b { position: static; translate: none; display: block; font-size: 15px; opacity: .6; } .works .back a:is(:hover, :focus-visible) b { opacity: 1; }
+    .saves a:focus-visible b { text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px; }
+    #menu, .works .back { transition: opacity .3s ease; } .turning #menu, .turning .works .back { opacity: 0; }
+    @media (max-width: 47.5rem) { .works a small { display: none; } .works .back { bottom: calc(clamp(1.4rem, 4vh, 2.6rem) - .2rem); left: auto; right: clamp(1.4rem, 4.5vw, 4rem); } }
     @media (prefers-reduced-motion: reduce) { html, .saves * { transition: none !important; } }
   </style>
 </head>
@@ -64,11 +81,22 @@
     <p>I build AI systems and write up how they behave once they meet real data.</p>
   </header>
   <nav aria-label="Saves">
-    <ul class="saves">
+    <ul class="saves" id="menu">
+      <li><a href="#works"><b>works</b><small>What this cat plays with.</small></a></li>
       <li><a href="/blog/" data-save="pencil"><b>notes</b><small>How things went, with numbers.</small></a></li>
-      <li><a href="/blog/all-claude-forecasting-bot/" data-save="orb"><b>oracle</b><small>An all-Claude forecasting bot for Metaculus.</small></a></li>
-      <li><a href="https://github.com/meruw/metaculus-forecasting-bot" data-save="disk"><b>source</b><small>The bot's code. Runs on GitHub Actions.</small></a></li>
+      <li><a href="/about/"><b>about</b><small>Experience, projects and skills.</small></a></li>
       <li><a href="https://github.com/meruw" data-save="branch"><b>github</b><small>Everything else.</small></a></li>
+    </ul>
+    <ul class="saves works loose" id="works">
+      <li><a href="https://oniria.meruw.dev/" data-toy="ears"><b>oniria</b><small>A cat goes for a walk along your own songs.</small></a></li>
+      <li><a href="https://chaos.meruw.dev/" data-toy="butterfly"><b>butterfly effect</b><small>2,000 atmospheres, one wingbeat apart.</small></a></li>
+      <li><a href="https://flowers.meruw.dev/" data-toy="flower"><b>flowers4u</b><small>Give somebody a song inside a garden.</small></a></li>
+      <li><a href="/lookback/" data-toy="hourglass"><b>lookback</b><small>What an app looked like at every commit.</small></a></li>
+      <li><a href="/blog/all-claude-forecasting-bot/" data-toy="orb"><b>oracle</b><small>An all-Claude forecasting bot for Metaculus.</small></a></li>
+      <li><a href="https://publisher.meruw.dev/" data-toy="tv"><b>publisher</b><small>One video, two languages, the right account.</small></a></li>
+      <li><a href="https://github.com/meruw/catsoup-trends" data-toy="lens"><b>trends</b><small>What people look for, turned into ideas.</small></a></li>
+      <li><a href="https://www.roblox.com/games/139259522322949" data-toy="egg"><b>eggs on rails</b><small>Steal an egg, catch the train. A Roblox game by a team of two.</small></a></li>
+      <li class="back"><a href="#"><b>back</b></a></li>
     </ul>
   </nav>
   <footer>slot 1 / 4 saves, 1 cat</footer>
