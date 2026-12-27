@@ -11,17 +11,19 @@
 (function () {
   'use strict';
   const { PI, sin, cos, min, max, hypot, abs, round, sqrt } = Math, TAU = PI * 2, FLOATS = 24;
-  const GLASS = 0, STEM = 1, FOIL = 2, WRAP = 2.25, HAIR = 3, DEW = 4, ANTHER = 5, BUBBLE = 6, BOKEH = 7, BLUR = 9, FOILSTAR = 10, FLARE = 11, VEIL = 2.75;
+  const GLASS = 0, GILT = .25, STEM = 1, FOIL = 2, WRAP = 2.25, HAIR = 3, DEW = 4, ANTHER = 5, BUBBLE = 6, BOKEH = 7, BLUR = 9, FOILSTAR = 10, FLARE = 11;
 
   // a0: u across, v outward, what it is, its own chance      a1: where the flower is, its depth, the petal's length
   // a2: tilt to us, tilt aside, turn around the axis, pitch   a3: spread, roundness, cup, bend
   // a4: ruffle, its frequency, milk (or size), blur (or hue)  a5: warmth of the heart, veins, delay, which light
-  const VERT = `precision highp float; attribute vec4 a0, a1, a2, a3, a4, a5; uniform vec2 size, lamp; uniform float T, open, asp;
-    varying vec4 q, look; varying vec3 n; varying vec4 more;
+  const { GLSL } = window.MERUW.birth || {};      // the nursery's worker only lays things out
+  const VERT = `precision highp float; attribute vec4 a0, a1, a2, a3, a4, a5; uniform vec2 size, lamp; uniform float T, open, asp; ${GLSL}
+    varying vec4 q, look; varying vec3 n; varying vec4 more; float tight = 0.;      // how folded up the petals are
+    float hash(vec2 p) { vec3 k = fract(vec3(p.xyx) * .1031); k += dot(k, k.yzx + 33.33); return fract((k.x + k.y) * k.z); }
     vec3 form(float u, float v) {
       float ph = a0.w * 6.28318, edge = pow(max(cos(u * 1.5708), 0.), a3.y) * (1. + a4.x * (.06 * sin(u * a4.y * 1.4 + ph * 3.) + .025 * sin(u * a4.y * 3.7 + ph * 7.)));
-      float r = max(v, 0.) * edge, th = u * a3.x * (a3.x > 2.6 ? 1. : .45 + .55 * v), x = r * sin(th), y = r * cos(th), b = a3.w + .05 * sin(T * .5 + ph), a = y * b;
-      float z = a3.z * x * x + a4.x * edge * v * v * (.085 * sin(u * a4.y + ph + T * .55) + .04 * sin(u * a4.y * 2.3 + ph * 2. - T * .4)) + .01 * sin(u * 15. + ph * 5.) * r;
+      float r = max(v, 0.) * edge, th = u * a3.x * (a3.x > 2.6 ? 1. : .45 + .55 * v), x = r * sin(th), y = r * cos(th), b = mix(a3.w, .9, tight) + .05 * sin(T * .5 + ph), a = y * b;
+      float z = mix(a3.z, 1.6, tight) * x * x + a4.x * edge * v * v * (.085 * sin(u * a4.y + ph + T * .55) + .04 * sin(u * a4.y * 2.3 + ph * 2. - T * .4)) + .01 * sin(u * 15. + ph * 5.) * r;
       return abs(b) < .02 ? vec3(x, y, z) : vec3(x, sin(a) / b - z * sin(a), (1. - cos(a)) / b + z * cos(a));
     }
     // a petal of a rose: part of a bowl around the axis, its lip rolled outward. pitch is its height, cup its radius, bend the roll
@@ -31,34 +33,34 @@
     }
     mat3 turn; vec3 at(float u, float v) { return turn * (a0.z > 2.1 && a0.z < 2.4 ? wrap(u, v) : form(u, v)); }
     void main() {
-      q = a0; look = vec4(a4.z, a4.w, a5.x, a5.y); up = clamp(open * 1.6 - a5.z * .6, 0., 1.); up = up * up * (3. - 2. * up); vec2 P; float deep = a1.z, s, far = -a1.z;
+      // once the edge has passed each flower opens petal by petal; where the whole place grows it comes from nothing, after its stem. Leaves on the water do not open
+      float mine = since(a1.xy) - .5 * a5.z, big_ = 1., shut = 0.; if (whole()) { big_ = pop(mine - .45); shut = 1. - grown(mine - .5 - .45 * a0.w, 1.3); }
+      float part = fract(young), bud = 0., seen; if (young > 1.5 && a3.y > .05) { if (part > .6) shut = 1. - grown(mine - .2 - .9 * hash(a1.xy) - .5 * a0.w, 2.8); else if (part > .3) shut = 1. - grown(mine - .1 - .4 * a0.w, 1.7); else { shut = 1. - grown(mine - .75 - .9 * (1. - min(a2.w / 1.4, 1.)) - .25 * a0.w, 2.2); bud = 1. - grown(mine - .6, 2.7); } }      // a bud lets go of its outer petals first
+      q = a0; look = vec4(a4.z, a4.w, a5.x, a5.y); up = clamp(open * (whole() ? 1. - shut : 1.) * 1.6 - a5.z * .6, 0., 1.); up = up * up * (3. - 2. * up); seen = up; if (young > 1.5) up = mix(up, part, shut); if (part > .3 && part < .6) seen = up; tight = part < .3 ? shut * step(1.5, young) : 0.; vec2 P; float deep = a1.z, s, far = -a1.z;
       if (a0.z > .5 && a0.z < 1.5) {                                  // a stem: from a1, by a2.zw, to a2.xy
-        float v = a0.y, w = 1. - v; vec2 c = a1.xy * w * w + 2. * v * w * a2.zw + a2.xy * v * v, d = normalize(2. * w * (a2.zw - a1.xy) + 2. * v * (a2.xy - a2.zw) + .00001), side = vec2(-d.y, d.x);
+        if (whole()) { mine = since(mix(a1.xy, a2.xy, .5)) - .4 * a5.z; up = grown(mine, .3); }
+        float v = a0.y * (whole() ? grown(mine, 1.1) : 1.), w = 1. - v; vec2 c = a1.xy * w * w + 2. * v * w * a2.zw + a2.xy * v * v, d = normalize(2. * w * (a2.zw - a1.xy) + 2. * v * (a2.xy - a2.zw) + .00001), side = vec2(-d.y, d.x);
         P = c + side * a0.x * mix(a3.x, a3.y, v); n = vec3(side * a0.x, sqrt(max(1. - a0.x * a0.x, 0.))); s = 1.;
-      } else if (a0.z > 2.6 && a0.z < 2.9) {                          // a curtain of light, hung along a line that winds up: v runs along it, u climbs. a1: its middle and size, a2: radii, turns, start, a3: height, lean, drift, flatness
-        float t = a0.y, h_ = a0.x * .5 + .5, an = a2.w + t * a2.z + .16 * sin(t * 9. + T * .23 + a0.w * 6.) + .05 * sin(T * .11), rr = mix(a2.x, a2.y, pow(t, .8)) * (1. + .1 * sin(t * 13. - T * .19 + a0.w * 9.) + .05 * sin(t * 31. + T * .31)); vec2 c = vec2(cos(an), sin(an) * a3.w) * rr; float z_ = sin(an) * rr;
-        float tall = a3.x * (.55 + .45 * sin(t * 7. + a0.w * 5. + T * .17)) * (.75 + z_ * .5) * smoothstep(0., .06, t) * smoothstep(1., .8, t); P = a1.xy + (c + vec2(h_ * tall * a3.y + .012 * sin(h_ * 5. + t * 40.), -h_ * tall)) * a1.w; n = vec3(z_, h_, t); s = 1.; up = open; deep = 0.;
       } else if (a0.z > 5.5 && a0.z < 7.5 || a0.z > 9.5) {                          // loose: bubbles rise, bokeh hangs
-        P = vec2(a1.x + .012 * sin(T * a2.y + a0.w * 40.), mod(a1.y + .1 - T * a2.x, 1.2) - .1); n = vec3(0., 0., 1.); s = 1.; up = 1.;
+        P = vec2(a1.x + .012 * sin(T * a2.y + a0.w * 40.), mod(a1.y + .1 - T * a2.x, 1.2) - .1); n = vec3(0., 0., 1.); s = 1.; up = 1.; if (whole()) big_ = pop(since(P) - .3 - 1.5 * a0.w);
       } else {
-        float pitch = a2.w * mix(.24, 1., up), tx = a2.x + .045 * sin(T * .41 + a1.x * 4. + 1.), tz = a2.y + .05 * sin(T * .52 + a1.x * 6.) + .014 * sin(T * 1.3 + a1.x * 17.), sa = sin(a2.z), ca = cos(a2.z), sp = sin(pitch), cp = cos(pitch), sx = sin(tx), cx = cos(tx), sz = sin(tz), cz = cos(tz);
+        float pitch = a2.w * mix(.24, 1., up), tx = a2.x * (1. - .55 * bud) + .045 * sin(T * .41 + a1.x * 4. + 1.), tz = a2.y + .05 * sin(T * .52 + a1.x * 6.) + .014 * sin(T * 1.3 + a1.x * 17.), turned = a2.z - (whole() || part > .3 && part < .6 ? .8 : part > .6 ? .1 : .6) * shut, sa = sin(turned), ca = cos(turned), sp = sin(pitch), cp = cos(pitch), sx = sin(tx), cx = cos(tx), sz = sin(tz), cz = cos(tz);
         vec3 X = vec3(-sa, 0., ca), Y = vec3(ca * sp, cp, sa * sp), Z = vec3(-ca * cp, sp, -sa * cp);
         mat3 lean = mat3(cz, -sz, 0., sz * cx, cz * cx, sx, -sz * sx, -cz * sx, cx); turn = a0.z > 2.1 && a0.z < 2.4 ? lean : lean * mat3(X, Y, Z);
         vec3 p = at(a0.x, a0.y), du = at(a0.x + .02, a0.y) - at(a0.x - .02, a0.y), dv = at(a0.x, a0.y + .02) - at(a0.x, a0.y - .02); n = normalize(cross(du, dv) + vec3(0., 0., .00001)); if (a0.z > 4.5 && a3.x > .09 && a3.y > .9) p = vec3(0.);
-        p *= a1.w * mix(.5, 1., up); far = -(deep + p.z); s = 1. / (1. - (deep + p.z) * .4); P = a1.xy + vec2(p.x, -p.y) * s;
+        p *= a1.w * (whole() ? mix(.5, 1., up) : mix(.5, 1., seen) * mix(1., a0.z > 2.9 && a0.z < 3.1 ? .3 : .82, tight)) * big_; far = -(deep + p.z); s = 1. / (1. - (deep + p.z) * .4); P = a1.xy + vec2(p.x, -p.y) * s;
       }
-      P -= (lamp - vec2(asp * .5, .5)) * .02 * deep; vec2 l = P - lamp; more = vec4(a5.w, up, exp(-dot(l, l) * 9.), 0.);
-      gl_Position = vec4(P.x / asp * 2. - 1., 1. - P.y * 2., clamp(far * .6, -.99, .99), 1.); gl_PointSize = max(1.5, a4.z * size.y * s); more.w = gl_PointSize;
+      P -= (lamp - vec2(asp * .5, .5)) * .02 * deep; vec2 l = P - lamp; more = vec4(a5.w, whole() ? up : seen, exp(-dot(l, l) * 9.), 0.);
+      gl_Position = vec4(P.x / asp * 2. - 1., 1. - P.y * 2., clamp(far * .6, -.99, .99), 1.); gl_PointSize = max(1.5, a4.z * size.y * s * big_); more.w = gl_PointSize; if (big_ < .03) gl_Position = vec4(3., 3., 3., 1.);
     }`;
 
-  const FRAG = `#extension GL_OES_standard_derivatives : enable
-    precision highp float; uniform vec3 ink[6]; uniform float T; varying vec4 q, look; varying vec3 n; varying vec4 more;
+  const FRAG = `precision highp float; uniform vec3 ink[6]; uniform float T; varying vec4 q, look; varying vec3 n; varying vec4 more;
     float hash(vec2 p) { vec3 k = fract(vec3(p.xyx) * .1031); k += dot(k, k.yzx + 33.33); return fract((k.x + k.y) * k.z); }
     float noise(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + 1.), f.x), f.y); }
     vec3 prism(float p) { return .5 + .5 * cos(6.28318 * (p + vec3(0., .33, .67))); }
     vec3 dye(float k) {
       if (k < .5) return vec3(.84, .82, 1.); if (k < 1.5) return vec3(1., .56, .82); if (k < 2.5) return vec3(1., .2, .56); if (k < 3.5) return vec3(1., .1, .14); if (k < 4.5) return vec3(1., .4, .36); if (k < 5.5) return vec3(1., .48, .04); if (k < 6.5) return vec3(1., .85, .12);
-      if (k < 7.5) return vec3(.62, .9, .16); if (k < 8.5) return vec3(.12, .56, .14); if (k < 9.5) return vec3(.02, .2, .06); if (k < 10.5) return vec3(.12, .34, 1.); if (k < 11.5) return vec3(.5, .7, 1.); return vec3(.56, .32, 1.);
+      if (k < 7.5) return vec3(.62, .9, .16); if (k < 8.5) return vec3(.12, .56, .14); if (k < 9.5) return vec3(.02, .2, .06); if (k < 10.5) return vec3(.12, .34, 1.); if (k < 11.5) return vec3(.5, .7, 1.); if (k < 12.5) return vec3(.56, .32, 1.); return k < 13.5 ? vec3(.93, .36, .17) : vec3(.5, .1, .05);
     }
     // threads of light running out from the heart, as fine as the screen allows
     float veins(float k, float thin, float luck) { float w = fwidth(k) + .0001, g = abs(fract(k) - .5) * 2.; return (1. - smoothstep(thin, thin + max(.3, w * 1.8), g)) * (1. - smoothstep(.45, 1., w)) * (.45 + .55 * hash(vec2(floor(k), luck * 91.))) + .3 * smoothstep(.45, 1., w); }
@@ -66,40 +68,71 @@
       float u = q.x, v = q.y, kind = q.z, luck = q.w, up = more.y, near = more.z; vec3 N = normalize(n), L = normalize(vec3(-.45, -.62, .62)), white = vec3(1.), cool = mix(ink[4], ink[3], more.x), warm = mix(ink[3], vec3(1., .56, .34), .55);
       if (kind > 3.5) {                                               // points
         vec2 p = gl_PointCoord * 2. - 1.; float r = length(p), px = 2. / more.w; if (r > 1.) discard; float rim = smoothstep(1., 1. - px * 1.6, r); vec3 S = vec3(p, sqrt(max(1. - r * r, 0.)));
+#if defined(FLARE)
         if (kind > 10.5) {                                            // a flare: a burnt-out heart and long rays that split into colours; it comes and goes
           float on = .12 + .88 * pow(.5 + .5 * sin(T * (.35 + .5 * luck) + luck * 60.), 2.5), a = .62 + look.y * .3; vec3 c = vec3(0.); for (int i = 0; i < 3; i++) { float k = a + float(i) * (i > 1 ? .8 : 1.5708), far = i > 1 ? 7.5 : 3.6; vec2 e = abs(vec2(p.x * cos(k) + p.y * sin(k), p.y * cos(k) - p.x * sin(k))); c += mix(white, prism(e.x * 1.7 + .02 + luck), smoothstep(.05, .32, e.x)) * exp(-e.y * (55. + 130. * e.x)) * exp(-e.x * far) * smoothstep(1., .75, e.x) * (i > 1 ? .5 : 1.); }
           if (look.y < -.5) c = c * mix(white, vec3(.3, .55, 1.25), smoothstep(.0, .22, r)) + vec3(.1, .3, 1.) * exp(-r * r * 14.) * .3;      // out in space they burn blue
           c += white * exp(-r * r * 420.) * 1.3 + mix(white, prism(r * 2.4 + luck), .6) * exp(-r * r * 26.) * .16; gl_FragColor = vec4(c * on * look.z * smoothstep(1., .8, r), 0.); return;
         }
+#endif
+#if defined(FOILSTAR)
         if (kind > 9.5) {                                             // a confetti star lying at its own slant
           float k = look.y * 6.28 + .1 * sin(T * .3 + luck * 9.); p = vec2(p.x * cos(k) + p.y * sin(k), p.y * cos(k) - p.x * sin(k)); p.y /= .5 + .5 * luck; r = length(p); float an = 1.256637, a = atan(p.x, p.y), id = floor(a / an + .5), b = a - id * an; vec2 e = r * vec2(cos(b), abs(sin(b))); float d = .552 * (e.y) + .834 * e.x - .834 * .42; 
           b = mod(a, an) - an * .5; e = r * vec2(cos(b), abs(sin(b))); d = .834 * (e.x - .42) - .552 * e.y; float in_ = smoothstep(px * 1.2 + look.z * .2, -px * 1.2 - look.z * .2, d), side = step(0., b), flash = pow(.5 + .5 * sin(T * (.4 + luck) + luck * 50. + id * .7), 6.);
           vec3 c = mix(mix(cool, white, .35), prism(luck + r * .3 + side * .12), .22) * (.24 + .2 * side + .22 * hash(vec2(id, luck)) + .7 * flash) + white * smoothstep(.05, 0., abs(d + .03)) * .5; gl_FragColor = vec4(c, .94) * in_ * (1. - .5 * look.z); return;
         }
+#endif
+#if defined(BLUR)
         if (kind > 8.5) { float d_ = smoothstep(1., .7, r) * (.6 + .4 * smoothstep(.3, .95, r)); gl_FragColor = vec4(mix(white, warm, look.y) * d_ * .4 * up, .1 * d_); return; }
+#endif
+#if defined(BOKEH)
         if (kind > 6.5) { float d = smoothstep(1., .84, r) * (.5 + .5 * smoothstep(.35, .95, r)), on = .62 + .38 * sin(T * (.3 + luck) + luck * 70.); gl_FragColor = vec4(mix(mix(white, mix(cool, warm, look.y), .5), prism(luck * 3. + r * .25), more.x) * d * look.z * on, 0.); return; }
+#endif
+#if defined(ANTHER)
         if (kind > 4.5 && kind < 5.5 && look.z > 1.5) {               // the button of a daisy: a low golden dome, stippled
           float soft_ = smoothstep(1., 1. - px * 1.6 - look.w, r), d = .5 + .5 * dot(S, vec3(-.3, -.75, .58)); vec3 c = mix(vec3(.5, .27, .05), vec3(1., .78, .26), smoothstep(.3, .95, d)); c *= .82 + .34 * noise(p * 11. + luck * 30.) * (1. - look.w); gl_FragColor = vec4(c, 1.) * soft_ * up; return;
         }
+#endif
+#if defined(ANTHER)
         if (kind > 4.5 && kind < 5.5 && more.x > 1.5) { float d = max(dot(S, vec3(-.4, -.6, .69)), 0.); gl_FragColor = vec4(dye(more.x - floor(more.x / 16.) * 16.) * (.42 + .75 * d) + white * pow(d, 12.) * .5, 1.) * rim * up; return; }
+#endif
+#if defined(ANTHER)
         if (kind > 4.5 && kind < 5.5) { float d = max(dot(S, vec3(-.45, -.62, .64)), 0.); gl_FragColor = vec4(mix(mix(warm, white, .55), warm, look.y) * (.22 + .95 * d), 1.) * rim * up; return; }
+#endif
+#if defined(BALL)
         float edge = pow(1. - S.z, 1.6), spark = pow(max(dot(S, normalize(vec3(-.5, -.6, .62))), 0.), 34.), pool = smoothstep(.1, .95, dot(p, vec2(.58, .8))) * smoothstep(1., .7, r); vec3 film = mix(white, prism(r * .7 + look.y + T * .03), kind > 5.5 ? .6 : .3);
         gl_FragColor = vec4(film * (.1 + edge * .55 + pool * .6) + spark * 1.5, .06) * rim * (.3 + .7 * up) * (.8 + near); return;
+#endif
       }
+#if defined(STEM)
       if (kind > .5 && kind < 1.5) {                                  // a stem: nearly black, with a thread of light down one side
         float side = dot(N, normalize(vec3(-.8, -.1, .45))), e = 1. - smoothstep(.55, 1., abs(u) + look.y * .4); vec3 green = mix(ink[1], vec3(.16, .32, .2), .5) * .35;
         vec3 c = green * (.25 + .75 * max(side, 0.)) + mix(white, warm, .5) * pow(max(dot(N, normalize(vec3(-.93, 0., .37))), 0.), 14.) * .45 * (1. - look.y * .7); gl_FragColor = vec4(c, 1.) * e * smoothstep(0., .02 + .3 * look.y, 1. - v) * up; return;
       }
-      if (kind > 2.6 && kind < 2.9) {                                 // the curtain: a bright hem, rays climbing from it, colder below and warmer above
-        float h_ = u * .5 + .5, t = v, along = t * look.w, drift = T * .05; float rays = .3 + .9 * pow(noise(vec2(along + drift * 3., 1.)), 1.6) + .5 * pow(noise(vec2(along * 3.3 - drift * 5., 4.)), 2.) + .3 * pow(noise(vec2(along * 9. + drift * 4., 7.)), 2.);
-        float slow_ = .45 + .75 * noise(vec2(t * 5. - T * .09, 11.)), reach = mix(3.4, 1.7, noise(vec2(along * 1.6 + 5., T * .06))), climb = exp(-h_ * reach) * smoothstep(1., .72, h_), hem = exp(-pow((h_ - .04) / .036, 2.)) * smoothstep(0., .02, h_) + .45 * exp(-pow((h_ - .07) / .09, 2.));
-        vec3 low_ = mix(ink[3], vec3(.75, 1., 1.), .18), high_ = mix(ink[4], vec3(.72, .2, 1.), .35), c = mix(low_, high_, smoothstep(.06, .5, h_ + .12 * (noise(vec2(along * .7, 2.)) - .5)));
-        float ends = smoothstep(0., .05, t) * smoothstep(1., .86, t), back = .62 + .38 * smoothstep(-.4, .4, n.x); c = c * climb * rays * slow_ * 1.15 + mix(low_, white, .42) * hem * (.35 + .65 * rays) * slow_ * .95;
-        gl_FragColor = vec4(c * ends * back * look.x * up * smoothstep(0., .035, h_), 0.); return;
+#endif
+#if defined(GILT)
+      if (kind > .1 && kind < .5) {                                   // a petal of silk under water, with leaf of gold laid on it. look: milk, blur, gold, veins; more.x: how far into the mist
+        float milk = look.x, blur = look.y, gilt = look.z, mist = more.x, fv = fwidth(v) + .00001, near_ = smoothstep(.02, .006, fv);
+        float fray = .03 * noise(vec2(u * 7. + luck * 50., 2.)) + .012 * noise(vec2(u * 46. + luck * 30., 5.)) + .05 * pow(noise(vec2(u * 170. + luck * 70., v * 2.)), 2.) * near_, d = 1. - v - fray * (1. - .55 * milk), px = d / fv, edge = smoothstep(0., 1.6, px) * smoothstep(0., .02 + .42 * blur, d + .02 * (1. - blur)); if (edge < .004) discard;
+        vec3 M = N * sign(N.z + .0001); float lit = .5 + .5 * dot(M, L), back = pow(clamp(1. - M.z, 0., 1.), 1.5), k_ = u * look.w + .2 * sin(v * 5. + luck * 17.) * (1. + u), hair = veins(k_, .1, luck) * (1. - blur), down = veins(k_ * 2.3 + .4, .12, luck + .3) * smoothstep(.3, .75, v) * (1. - blur), wave = noise(vec2(u * 2.2 + luck * 30., v * 2.6 + luck * 11.));
+        // the silk: water shows through it, less so toward the heart
+        vec3 deep_ = ink[1] / max(max(ink[1].r, ink[1].g), ink[1].b), pale = mix(vec3(.8, .84, .74), vec3(1., .91, .74), smoothstep(.1, .8, milk)), silk_ = mix(pale, deep_ * .9, .34 * (1. - milk) * (1. - milk));
+        float body = (.17 + .5 * milk) * (.42 + .68 * lit) * (.6 + .7 * wave) * mix(.4, 1., smoothstep(.02, .55, v)), thread = hair * (.26 + .1 * milk) + down * .16; vec3 c = silk_ * (body + thread * (.4 + .7 * v)) + silk_ * back * .3; float a = clamp(.2 + .66 * milk + .3 * thread + .16 * smoothstep(.55, 1., v), 0., .97);
+        // the leaf: torn patches, crumpled, each crumple with a glint of its own
+        vec2 w = vec2(u * 1.7 * (.35 + .65 * v) + luck * 60., v * 2.1 + luck * 23.); float n1 = noise(w * 1.25), n2 = noise(w * 4.7 + 3.), n3 = noise(w * vec2(19., 23.)), n4 = noise(w * vec2(43., 57.) + 7.), there = n1 * .66 + n2 * .24 + n3 * .1 * near_ + .05 * (1. - near_) + .24 * smoothstep(.45, 1., v) * n1 - .12 * smoothstep(.4, .0, v) + .4 * exp(-d / (.02 + .07 * n1)) * smoothstep(.42, .66, noise(vec2(u * 2.1 + luck * 80., 9.))), leaf = smoothstep(0., .035 + .05 * blur, there - (1.06 - .62 * gilt)) * step(.01, gilt);
+        float fold_ = noise(w * vec2(8., 10.)) - noise(w * vec2(8., 10.) + vec2(.4, .35)), crush = clamp(.54 + 1.25 * fold_ + .3 * (n3 - .5) + .2 * (n4 - .5) * near_, 0., 1.), turn_ = .5 + .5 * sin(T * .55 + luck * 40. + (n2 + n3 * .6) * 9. + u * 3.); vec3 gold = mix(mix(vec3(.56, .3, .04), vec3(.96, .62, .13), smoothstep(.05, .55, crush)), vec3(1., .86, .46), smoothstep(.55, .95, crush)) * (.45 + .72 * lit) + vec3(1., .9, .62) * pow(crush, 5.) * pow(turn_, 3.) * 1.5;
+        c = mix(c, gold, leaf * .94); a = mix(a, .97, leaf);
+        // the rim: light caught in frayed threads, and grains that flash as the flower rocks
+        vec2 cell = floor(vec2(u * 74., v * 96.)), at_ = fract(vec2(u * 74., v * 96.)) - .5; float pick = hash(cell + luck * 97.), blink_ = pow(.5 + .5 * sin(T * (.7 + 1.6 * hash(cell + 3.)) + pick * 90.), 4.), rim = exp(-d / .045) + .3 * exp(-d / .16), grain = step(1. - .62 * rim - .02 * gilt, pick) * smoothstep(.5, .15, length(at_)) * mix(.35, 1., near_);
+        vec3 shine = mix(vec3(1., .93, .74), vec3(1., .78, .32), .25 + .75 * gilt * step(.4, hash(cell + 9.))); c += shine * (rim * (.12 + .3 * hair + .34 * lit) * (1. - .7 * blur) + grain * (.16 + 1.3 * blink_)) * (1. - .6 * leaf); a = min(a + rim * .16 + grain * .3, 1.);
+        c *= mix(.62, 1., smoothstep(0., .42, v)) * (1. + .5 * near); c = mix(c, deep_ * (.1 + .62 * dot(c, vec3(.33))) + c * .22, mist); a *= 1. - .35 * mist; gl_FragColor = vec4(c * a, a) * edge * up; return;
       }
+#endif
+#if defined(GLASS) || defined(SOLID) || defined(HAIR)
       bool solid = kind > 1.5 && kind < 2.5; float torn = solid ? .012 * noise(vec2(u * 20. + luck * 9., 1.)) : .02 * noise(vec2(u * 38. + luck * 9., 1.)) + .012 * noise(vec2(u * 110., luck * 30.)), fv = fwidth(v) + .00001, d = 1. - v - torn, px = d / fv, milk = look.x, blur = look.y, face = abs(N.z), lean = 1. - face, edge = smoothstep(0., 1.4, px) * smoothstep(0., .02 + .42 * blur, d + .025 * (1. - blur));
       if (kind > 2.5 && more.x > 1.5) { float w = 1. - abs(u), b_ = floor(more.x / 16.); gl_FragColor = vec4(mix(dye(b_), dye(more.x - b_ * 16.), v) * (.5 + .6 * w) * (1. + .3 * near), 1.) * smoothstep(0., .5, w) * up; return; }
       if (kind > 2.5) { float w = 1. - abs(u); gl_FragColor = vec4(mix(warm, white, .1 + .55 * v) * (.3 + .5 * w), .7) * smoothstep(0., .6, w) * up; return; }
+#if defined(GLASS) || defined(SOLID)
       float hot = look.z * exp(-v * v / .085);
       // glass
       float bend_ = u * look.w + .22 * sin(v * 6. + luck * 17.) * (1. + u), thread = veins(bend_, .06, luck) * (1. - blur) + .16 * blur, fine_ = veins(bend_ * 2. + .5, .04, luck + .3) * smoothstep(.45, .85, v) * (1. - blur);
@@ -109,22 +142,34 @@
       float light = .03 + .1 * milk + lean * lean * (.14 + .2 * milk) + (thread * (.2 + .22 * milk) + fine_ * .12) * cells * (.45 + .55 * v + milk * .3) + silk * (.12 + .2 * milk) + gloss * (.14 + .16 * milk);
       float lip = (exp(-px * .55) * .55 + .16 * exp(-px * .1)) * (1. - blur) + .28 * exp(-d / .09) * blur; vec3 tint = mix(mix(cool, vec3(dot(cool, vec3(.33))), .25), white, .16 + .55 * milk);
       vec3 c = tint * (light + lip * (.6 + .6 * silk)) * (1. + .9 * near) + warm * hot * (.35 + .5 * thread) + white * spark * 1.1 * (1. - .4 * blur) + (prism(px * .1 + .1) - .4) * exp(-px * .4) * .16 * (1. - blur);
+#if defined(GEL)
       if (solid && milk > 1.9) {
         float b_ = floor(more.x / 16.), a_ = more.x - b_ * 16.; vec3 A = dye(a_), B = dye(b_); float lit = .5 + .5 * dot(N * sign(N.z + .0001), L), wet = pow(noise(vec2(u * 4. + luck * 30., v * 1.6 + luck * 7.)), 3.), th_ = veins(u * look.w + .1 * sin(v * 9. + luck * 9.), .08, luck);
         c = mix(B, A, smoothstep(.08, .78, v + .1 * (noise(vec2(u * 3., luck * 40.)) - .5))) * (.3 + .85 * lit) + A * lean * lean * .35 + white * (wet * .28 * lit + spark * .9 + gloss * .22) + mix(A, white, .5) * lip * .7 + (A * .5 + .1) * th_ * .16 * (.4 + v); c *= 1. + .4 * near;
         if (a_ > 7.5 && a_ < 8.5 && look.w < 14.) { float rib = exp(-pow((abs(fract(u * look.w * .5 + .5) - .5)) * 2. / (.05 + .1 * (1. - v)), 2.)) * (1. - v * .55), skin_ = noise(vec2(u * 60., v * 22.)) * .5 + noise(vec2(u * 17. + 3., v * 7.)) * .5; c = mix(vec3(.015, .09, .035), mix(vec3(.05, .3, .07), vec3(.24, .5, .08), v * v), .35 + .65 * skin_) * (.55 + .8 * lit) + vec3(.35, .75, .3) * rib * .3 + vec3(.6, .95, .7) * (lip * .35 + pow(skin_, 5.) * wet * 1.6); c *= 1. + .8 * near; }
         if (blur < .05 && edge < .4) discard; gl_FragColor = vec4(c, 1.) * edge * up; return;
       }
+#endif
+#if defined(DAISY)
       if (solid && milk > 1.2) {                                      // a daisy's petal: white paper, blue in its own shadow
         float lit = .5 + .5 * dot(N * sign(N.z + .0001), L), fold_ = exp(-pow((abs(u) - .34) / .1, 2.)); vec3 own = ink[1] / max(max(ink[1].r, ink[1].g), ink[1].b), shade = mix(own, vec3(.5, .72, 1.), .5) * .5; c = mix(shade, vec3(.94, .97, 1.), smoothstep(.02, .5, v) * (.35 + .75 * lit)) * (.62 + .45 * lit) * (1. - .16 * fold_ * v) * (.92 + .16 * luck) * (1. + .35 * near); c = mix(c, mix(shade * 1.5, vec3(.86, .92, 1.), smoothstep(0., .7, v)) * (.82 + .1 * luck), smoothstep(0., .5, blur)); if (blur < .05 && edge < .4) discard; gl_FragColor = vec4(c, 1.) * edge * up * (1. - .1 * blur); return;
       }
+#endif
+#if defined(FLESH)
       if (solid) {                                                    // a garden flower: the same threads and light, over a body of its own
         float lit = max(dot(N * sign(N.z + .0001), L), 0.), bell = step(.9, milk), star = bell * (exp(-u * u * 90.) * (1. - v) * .8 + exp(-v * v / .025)), foil = hash(floor(gl_FragCoord.xy * .8) + floor(T * 1.6 + luck * 30.));
         vec3 deep_ = mix(warm * .5, cool * .62, smoothstep(.05, .8, v) * mix(.7, 1., bell)), flesh = deep_ * (.12 + .95 * lit) * (.18 + 1. * smoothstep(.1, .95, v)) + warm * .16 * (1. - v) * (1. - bell); flesh = mix(flesh, flesh * (.5 + prism(dot(N.xy, vec2(.8, .5)) + luck * .3 + v * .25)), .22); c = mix(c, c * cool * 1.5 * (1. - .55 * milk), bell * .8);
         vec3 amber = mix(vec3(1.), vec3(1.12, .74, .42), (1. - bell) * (1. - .75 * v * v) * smoothstep(.2, .9, more.x)); c = flesh * amber + c * amber * mix(.72, 1., bell) + white * star * .55 + mix(white, prism(foil * 7. + u), .6) * step(.985 - .02 * v, foil) * (.12 + lit) * .7; if (edge < .4) discard; gl_FragColor = vec4(c, 1.) * edge * up; return;
       }
+#endif
       gl_FragColor = vec4(c, .12 + .5 * milk + .2 * lean) * edge * up;
+#endif
+#endif
     }`;
+
+  // what grows in a bed, as names for the shader: whatever is not there is not compiled either
+  const KIND = { [GLASS]: 'GLASS', [GILT]: 'GILT', [STEM]: 'STEM', [FOIL]: 'SOLID', [WRAP]: 'SOLID', [HAIR]: 'HAIR', [DEW]: 'BALL', [BUBBLE]: 'BALL', [ANTHER]: 'ANTHER', [BOKEH]: 'BOKEH', [BLUR]: 'BLUR', [FOILSTAR]: 'FOILSTAR', [FLARE]: 'FLARE' };
+  const kinds = bed => { const has = new Set(); for (const p of bed.petals) { const k = p.kind == null ? STEM : p.kind; has.add(KIND[k]); if (KIND[k] === 'SOLID') has.add(p.p.milk > 1.9 ? 'GEL' : p.p.milk > 1.2 ? 'DAISY' : 'FLESH'); } for (const d of bed.dots) has.add(KIND[d.r[2]]); return has; };
 
   // ---- growing ----
   function seedbed(seed) {
@@ -136,8 +181,6 @@
     // a point that rides on a petal, at u, v
     function dot(f, p, luck, u, v, kind, size, hue) { const r = row(f, p, u, v, kind, luck); r[18] = size; r[19] = hue; dots.push({ z: f.z || 0, r }); }
     const loose = (kind, x, y, size, hue, glow, rise = 0, sway = 0) => dots.push({ z: 9, r: [0, 0, kind, rnd(), x, y, 0, 0, rise, sway, 0, 0, 0, 0, 0, 0, 0, 0, size, hue, glow, 0, 0, kind === BOKEH ? .12 : 0] });
-    // a curtain of light: its middle, its size, from which radius to which, how many turns, where it starts
-    const veil = (x, y, size, r0, r1, turns, from, o = {}) => petals.push({ z: -.5, kind: VEIL, nu: o.nu || 14, nv: o.nv || 420, luck: rnd(), f: { x, y, z: 0, L: size, tx: r0, tz: r1 }, p: { az: turns * TAU, pitch: from, spread: o.tall || .8, round: o.lean || 0, cup: 1, bend: o.flat || .42, milk: o.light || 1, veins: o.rays || 60 }, even: true });
     function stem(x0, y0, mx, my, x1, y1, w0, w1, o = {}) { petals.push({ z: (o.z || 0) - .001, line: [x0, y0, mx, my, x1, y1, w0, w1], blur: o.blur || 0, wait: o.wait || 0, nu: 4, nv: 26, luck: rnd() }); }
     // a whorl: n petals around the axis
     function whorl(f, n, p, from = rnd() * TAU, drops = 0) {
@@ -175,6 +218,13 @@
         whorl(f, 9, { pitch: 1.42, long: 1.15, spread: .46, round: .3, ruffle: .9, freq: 4, milk: .04, veins: 40, bend: .35, nu: 30, nv: 24 }, .2, f.dew ? 20 : 0); whorl(f, 8, { pitch: 1.2, long: .92, spread: .46, round: .32, ruffle: 1, freq: 4, milk: .14, veins: 36, bend: .35, nu: 28, nv: 22 }, .55, f.dew ? 14 : 0);
         whorl(f, 7, { pitch: .98, long: .6, spread: .5, round: .34, ruffle: 1, freq: 5, milk: .36, veins: 30, bend: .3, warm: .5, nu: 24, nv: 16 }); whorl(f, 9, { pitch: .8, long: .32, spread: .55, round: .32, ruffle: 1, milk: .7, veins: 20, bend: .3, warm: .9 }); stamens(f, 46, .2, 1.1, .0065 * (f.L / .5));
       },
+      // a flower of silk and gold leaf, floating: three rings that grow creamier inward, and a small tuft of coral. fine: how much detail it deserves
+      gilded(f) {
+        const from = rnd() * TAU, k = f.fine == null ? 1 : f.fine, mist = f.mist || 0, few = k < .3, P = { kind: GILT, tint: mist, ruffle: .8, freq: 3, round: .4, nu: Math.round(6 + 6 * k), nv: Math.round(4 + 6 * k) }, ring = (n, o, a) => whorl(f, n, Object.assign({}, P, o), from + a);
+        if (f.sunk) { ring(7, { pitch: 1.52, long: 1.2, spread: .52, bend: -.1, milk: .02, veins: 26, warm: 0 }, 0); return; }      // only its shape, under the water
+        ring(few ? 7 : 8, { pitch: 1.52, long: 1.14, spread: few ? .56 : .5, bend: -.1, milk: .05, veins: 40, warm: .12 }, 0); ring(few ? 7 : 8, { pitch: 1.42, long: .93, spread: few ? .56 : .5, bend: .1, milk: .26, veins: 34, warm: .42 }, .38); if (!few) ring(7, { pitch: 1.24, long: .69, spread: .54, bend: .3, cup: .3, milk: .56, veins: 28, warm: .66 }, .1); ring(6, { pitch: few ? 1.15 : 1, long: few ? .62 : .46, spread: .56, bend: .45, cup: .5, milk: .82, veins: 20, warm: .72 }, .6);
+        for (let i = 0, n = Math.round(14 + 84 * k * k); i < n; i++) { const p = { kind: HAIR, az: rnd() * TAU, pitch: .1 + 1.2 * Math.sqrt(rnd()), long: near(.11, .21), spread: .06 + .16 * (1 - k), round: .3, bend: near(-3, 4.5), nu: 1.2, nv: few ? 3 : 6, tint: 13 + 16 * 14 }, q = petal(f, p); if (k > .5 && rnd() < .5) dot(f, Object.assign({}, p, { tint: rnd() < .3 ? 5 : 13 }), q, 0, 1, ANTHER, f.L * near(.008, .015), 0); }
+      },
       // a daisy: two rings of narrow petals around a button
       daisy(f) {
         const P = { kind: FOIL, spread: .2, round: .3, ruffle: .12, freq: 3, milk: 1.5, veins: 3, nu: 4, nv: 8 }, n = Math.round(near(13, 16)), from = rnd() * TAU; whorl(f, n, Object.assign({}, P, { pitch: 1.46, long: 1, bend: -.28 }), from); whorl(f, Math.round(n * .7), Object.assign({}, P, { pitch: 1.3, long: .95, bend: -.22 }), from + .2);
@@ -201,7 +251,7 @@
       },
       bell(f) { dot(f, { kind: WRAP, spread: .1, round: 1, cup: .02 }, 0, 0, 0, ANTHER, f.L * .3, 0); whorl(f, 5, { kind: WRAP, pitch: .5, spread: .72, cup: .42, bend: 1.5, round: .13, ruffle: .5, freq: 3, milk: .95, veins: 14, nu: 9, nv: 9 }); for (let i = 0; i < 4; i++) petal(f, { kind: HAIR, az: rnd() * TAU, pitch: near(.1, .4), long: .34, spread: .09, round: .3, nu: 1.2, nv: 3 }); }
     };
-    return { glass: [], rnd, near, petal, stem, veil, whorl, dot, loose, grow, petals, dots, row };
+    return { glass: [], rnd, near, petal, stem, whorl, dot, loose, grow, petals, dots, row };
   }
 
   // ---- the plantings ----
@@ -246,13 +296,20 @@
       if (!slim) { const px = wide ? cx - S * 1.78 : cx - S * 1.42, y = at(wide ? .86 : .77), L = wide ? .083 : .068; b.stem(px + .02, 1.1, px + .015, y + .12, px, y, .006, .004, { z: .34, blur: .8 }); b.grow.daisy({ x: px, y, z: .35, L, tx: .72, tz: .22, blur: .8, wait: .1 }); for (const [dx, dy, r] of [[.03, .085, .013], [-.035, .105, .011], [.055, .11, .016], [-.01, .14, .012]]) b.loose(BOKEH, px + dx, y + dy, r, b.rnd(), .55, 0, .1); }
       for (let i = 0; i < 70; i++) b.loose(BOKEH, b.near(0, asp), b.near(-.1, 1.05), b.near(.0014, .004), b.rnd(), b.near(.3, .95), b.near(-.018, .012), b.near(.3, .9));
     },
+    // a pond of silk and gold leaf, seen from above: great flowers near, small ones lost in the mist, the cat among them
+    gilded(b, { asp, cx, cy, S, foot, names, slim }) {
+      const g = b.grow, z = slim ? .72 : 1, away = (x, y, r) => Math.hypot((x - cx) / (S * (y < cy + S * .3 ? 1.12 : .94) + r * .55), (y - cy - S * .14) / (S * 1.18 + r * .55)), put = [], rows = [[-.02, .058], [.085, .07], [.215, .092], [.39, .125], [.61, .16], [.87, .2], [1.12, .22]];
+      rows.forEach(([y, L], j) => { L *= z; const step = L * (j < 3 ? 2.5 : 2.62); for (let x = -.3 * step + (j % 2) * step * .5; x < asp + L; x += step) { const px = x + b.near(-.16, .16) * step, py = y + b.near(-.18, .18) * L * 1.6; if (away(px, py, L) < 1) continue; put.push([px, py, L * b.near(.84, 1.14)]); } });
+      put.push([cx + S * .12, foot + S * .38, S * (slim ? .74 : .64)]);      // the cat stands on one of them
+      put.sort((p, q) => p[1] - q[1]); for (const [x, y, L] of put) {
+        const far = Math.min(1, Math.max(0, 1 - y / .62)), mist = .8 * far * far * (3 - 2 * far) * .9, fine = L > .13 ? .8 : L > .09 ? .4 : .08, f = { x, y, z: -.42 + .4 * y, L, tx: .6 + .34 * Math.min(1, Math.max(0, y)), tz: b.near(-.14, .14), wait: Math.min(1, Math.hypot(x - cx, y - foot) * .8) };
+        if (b.rnd() < .5) g.gilded(Object.assign({}, f, { x: x + b.near(-.5, .5) * L, y: y + b.near(.1, .45) * L, z: f.z - .05, L: L * 1.05, sunk: true, blur: .3, mist: .35 + .5 * mist, fine: .1 })); g.gilded(Object.assign(f, { mist, fine }));
+      }
+      for (let i = 0; i < 60; i++) b.loose(BOKEH, b.near(0, asp), b.near(-.05, 1.05), b.rnd() < .16 ? b.near(.006, .013) : b.near(.0014, .0042), b.rnd() * .5, b.near(.25, .85), b.near(.002, .009), b.near(.2, .6));
+      for (const [x, y, size, glow] of [[-1.5, .36, .2, .8], [1.32, .3, .24, .9], [-.98, .84, .22, .8], [1.1, .8, .16, .7]]) b.loose(FLARE, cx + x * S, y, size * z, b.rnd() * .4, glow);
+    },
     // lights adrift over the water, like slow snow
     lake(b, { asp }) { for (let i = 0; i < 46; i++) b.loose(BOKEH, b.near(0, asp), b.rnd() * 1.2 - .1, b.rnd() < .2 ? b.near(.007, .013) : b.near(.002, .0055), b.rnd() * .8, b.near(.25, .95), -b.near(.004, .014), b.near(.2, .7)); },
-    // the northern lights alone: one great spiral over the cat, and a far ribbon behind it
-    lights(b, { asp, cx, cy, S, slim }) {
-      const wide = asp > 1.25, x = wide ? cx - S * 1.02 : asp * .5, y = slim ? .25 : wide ? .37 : .3, k = slim ? .27 : wide ? .5 : .45;
-      b.veil(x + k * .5, y - .16, k * 2.2, .9, .8, .4, 3.5, { tall: .4, light: .55, flat: .16, rays: 46, nv: 220 }); b.veil(x + .02, y + .012, k * 1.02, .12, 1.25, 2.1, 2.2, { tall: .8, light: .5, flat: .44, rays: 50, nv: 900 }); b.veil(x, y, k, .08, 1.3, 2.15, 2.1, { tall: .95, light: 1, flat: .46, rays: 82, nv: 1000 });
-    },
     garden(b, { spots, asp, cx, cy, S, names, foot, slim }) {
       const put = (kind, x, y, L, z = .05) => b.grow[kind]({ x, y, z, L, tx: b.near(.75, 1.25), tz: b.near(-.6, .6), tint: kind === 'rose' ? b.near(.12, .3) : b.near(0, .16), wait: b.rnd() });
       const tall = asp < 1.25, l = slim ? .035 : tall ? names + .05 : Math.max(names + .13, cx - S * 1.62), w = Math.min(asp - (tall ? .015 : .04), cx + S * 1.5), z = slim ? .6 : tall ? .8 : 1;
@@ -311,42 +368,51 @@
       vec2 l = mid - lamp; c *= 1. + .5 * exp(-dot(l, l) * 9.); gl_FragColor = vec4(c, 1.) * rim * k.z;
     }`;
 
-  function flora(gl, program) {
-    const derive = gl.getExtension('OES_standard_derivatives'); if (!derive) return null; const prog = program(VERT, FRAG); if (!prog) return null;
-    const drops = gl.createBuffer(), points = gl.createBuffer(); let lens = null, hung = 0; const sheet = gl.createTexture(), frame = gl.createFramebuffer(), names = ['a0', 'a1', 'a2', 'a3', 'a4', 'a5'].map(n => gl.getAttribLocation(prog.p, n)); let dots = 0, held = [0, 0], batches = [], solid = false; const deep = gl.createRenderbuffer();
-    // turn a bed into buffers, the far things first
-    function plant(bed) {
-      batches.forEach(b => { gl.deleteBuffer(b.verts); gl.deleteBuffer(b.order); }); batches = []; let v = [], ix = [], total = 0; solid = bed.petals.some(p => p.kind === FOIL || p.kind === WRAP);
-      const close = () => { if (!ix.length) return; const b = { verts: gl.createBuffer(), order: gl.createBuffer(), faces: ix.length }; gl.bindBuffer(gl.ARRAY_BUFFER, b.verts); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.order); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW); batches.push(b); total += v.length / FLOATS; v = []; ix = []; };
-      bed.petals.forEach((p, i) => { p.i = i; }); bed.petals.sort((a, b) => a.z - b.z || a.i - b.i);
-      for (const p of bed.petals) {
-        if (v.length / FLOATS + (p.nu + 1) * (p.nv + 1) > 65535) close(); const base = v.length / FLOATS;
-        for (let j = 0; j <= p.nv; j++) for (let i = 0; i <= p.nu; i++) {
-          const u = i / p.nu * 2 - 1, t = j / p.nv; if (p.line) { const [x0, y0, mx, my, x1, y1, w0, w1] = p.line; v.push(u, t, STEM, p.luck, x0, y0, p.z, 0, x1, y1, mx, my, w0, w1, 0, 0, 0, 0, 0, p.blur, 0, 0, p.wait, 0); } else v.push(...(p.even ? bed.row(p.f, p.p, u, t, p.kind, p.luck) : bed.row(p.f, p.p, sin(u * PI / 2) * .9995, .015 + .985 * t, p.kind, p.luck)));
-          if (i < p.nu && j < p.nv) { const a = base + j * (p.nu + 1) + i, c = a + p.nu + 1; ix.push(a, a + 1, c, a + 1, c + 1, c); }
-        }
+  // turn a bed into plain numbers, the far things first; a worker can do it (nursery.js)
+  function press(bed) {
+    const batches = []; let v = [], ix = []; const close = () => { if (ix.length) batches.push({ v: new Float32Array(v), ix: new Uint16Array(ix) }); v = []; ix = []; };
+    bed.petals.forEach((p, i) => { p.i = i; }); bed.petals.sort((a, b) => a.z - b.z || a.i - b.i);
+    for (const p of bed.petals) {
+      if (v.length / FLOATS + (p.nu + 1) * (p.nv + 1) > 65535) close(); const base = v.length / FLOATS;
+      for (let j = 0; j <= p.nv; j++) for (let i = 0; i <= p.nu; i++) {
+        const u = i / p.nu * 2 - 1, t = j / p.nv; if (p.line) { const [x0, y0, mx, my, x1, y1, w0, w1] = p.line; v.push(u, t, STEM, p.luck, x0, y0, p.z, 0, x1, y1, mx, my, w0, w1, 0, 0, 0, 0, 0, p.blur, 0, 0, p.wait, 0); } else v.push(...(p.even ? bed.row(p.f, p.p, u, t, p.kind, p.luck) : bed.row(p.f, p.p, sin(u * PI / 2) * .9995, .015 + .985 * t, p.kind, p.luck)));
+        if (i < p.nu && j < p.nv) { const a = base + j * (p.nu + 1) + i, c = a + p.nu + 1; ix.push(a, a + 1, c, a + 1, c + 1, c); }
       }
-      hung = bed.glass.length; if (hung) { lens = lens || program(GLASS_V, GLASS_F); gl.bindBuffer(gl.ARRAY_BUFFER, drops); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(bed.glass.sort((a, b) => a[2] - b[2]).flat()), gl.STATIC_DRAW); }
-      close(); bed.dots.sort((a, b) => a.z - b.z); const d = []; bed.dots.forEach(o => d.push(...o.r)); gl.bindBuffer(gl.ARRAY_BUFFER, points); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); dots = bed.dots.length; return [total, dots];
+    }
+    close(); bed.dots.sort((a, b) => a.z - b.z); const d = []; bed.dots.forEach(o => d.push(...o.r)); const glass = new Float32Array(bed.glass.sort((a, b) => a[2] - b[2]).flat());
+    return { kinds: [...kinds(bed)], solid: bed.petals.some(p => p.kind === FOIL || p.kind === WRAP), batches, hung: bed.glass.length, glass, dots: new Float32Array(d) };
+  }
+
+  function flora(gl, program) {
+    if (!gl.getExtension('OES_standard_derivatives')) return null; let prog = null, has = new Set();
+    const drops = gl.createBuffer(), points = gl.createBuffer(); let lens = null, hung = 0; const sheet = gl.createTexture(), frame = gl.createFramebuffer(); let names = null, dots = 0, held = [0, 0], batches = [], solid = false; const deep = gl.createRenderbuffer();
+    // set a pressed bed
+    function plant(bed) {
+      batches.forEach(b => { gl.deleteBuffer(b.verts); gl.deleteBuffer(b.order); }); solid = bed.solid;
+      if (!prog || bed.kinds.some(k => !has.has(k))) { bed.kinds.forEach(k => has.add(k)); names = null; const own = [...has].map(k => `#define ${k}\n`).join(''); prog = program(own + VERT, '#extension GL_OES_standard_derivatives : enable\n' + own + FRAG); }
+      batches = bed.batches.map(({ v, ix }) => { const b = { verts: gl.createBuffer(), order: gl.createBuffer(), faces: ix.length }; gl.bindBuffer(gl.ARRAY_BUFFER, b.verts); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.order); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW); return b; });
+      hung = bed.hung; if (hung) { lens = lens || program(GLASS_V, GLASS_F); gl.bindBuffer(gl.ARRAY_BUFFER, drops); gl.bufferData(gl.ARRAY_BUFFER, bed.glass, gl.STATIC_DRAW); }
+      gl.bindBuffer(gl.ARRAY_BUFFER, points); gl.bufferData(gl.ARRAY_BUFFER, bed.dots, gl.STATIC_DRAW); dots = bed.dots.length / FLOATS; return [bed.batches.reduce((n, b) => n + b.v.length / FLOATS, 0), dots];
     }
     const wire = b => { gl.bindBuffer(gl.ARRAY_BUFFER, b); names.forEach((at, i) => { if (at >= 0) { gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 4, gl.FLOAT, false, FLOATS * 4, i * 16); } }); };
+    const set = q => program.ready(q) || q.dead, awake = () => set(prog) && (!hung || !lens || set(lens));
     function draw(s) {
-      const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight; gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, sheet); gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+      if (!program.ready(prog)) return; names = names || ['a0', 'a1', 'a2', 'a3', 'a4', 'a5'].map(n => gl.getAttribLocation(prog.p, n)); const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight; gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, sheet); gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
       if (held[0] !== w || held[1] !== h) {
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, sheet, 0); gl.bindRenderbuffer(gl.RENDERBUFFER, deep); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, deep); held = [w, h];
       }
       gl.bindTexture(gl.TEXTURE_2D, null); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); if (solid) { gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); } gl.useProgram(prog.p);
-      const u = prog.u; gl.uniform2f(u.size, w, h); gl.uniform2f(u.lamp, s.lamp[0], s.lamp[1]); gl.uniform1f(u.T, s.T); gl.uniform1f(u.open, s.open); gl.uniform1f(u.asp, s.asp); gl.uniform3fv(u.ink, s.ink);
+      const u = prog.u; gl.uniform2f(u.size, w, h); gl.uniform2f(u.lamp, s.lamp[0], s.lamp[1]); gl.uniform1f(u.T, s.T); gl.uniform1f(u.open, s.open); gl.uniform1f(u.asp, s.asp); gl.uniform3fv(u.ink, s.ink); gl.uniform3f(u.spring, ...s.spring); gl.uniform4f(u.pace, ...s.pace); gl.uniform4f(u.nest, ...s.nest); gl.uniform1f(u.young, s.young);
       for (const b of batches) { wire(b.verts); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.order); gl.drawElements(gl.TRIANGLES, b.faces, gl.UNSIGNED_SHORT, 0); } gl.depthMask(false); wire(points); gl.drawArrays(gl.POINTS, 0, dots);
       gl.disable(gl.DEPTH_TEST); names.forEach(at => { if (at >= 0) gl.disableVertexAttribArray(at); }); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, sheet); gl.activeTexture(gl.TEXTURE0);
     }
     // over the finished picture
     function glass(s) {
-      if (!hung || !lens) return; gl.useProgram(lens.p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindBuffer(gl.ARRAY_BUFFER, drops); const at = ['a', 'b'].map(n => gl.getAttribLocation(lens.p, n)); at.forEach((n, i) => { gl.enableVertexAttribArray(n); gl.vertexAttribPointer(n, 4, gl.FLOAT, false, 32, i * 16); });
+      if (!hung || !lens || !program.ready(lens)) return; gl.useProgram(lens.p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindBuffer(gl.ARRAY_BUFFER, drops); const at = ['a', 'b'].map(n => gl.getAttribLocation(lens.p, n)); at.forEach((n, i) => { gl.enableVertexAttribArray(n); gl.vertexAttribPointer(n, 4, gl.FLOAT, false, 32, i * 16); });
       const u = lens.u; gl.uniform2f(u.size, gl.drawingBufferWidth, gl.drawingBufferHeight); gl.uniform2f(u.lamp, s.lamp[0], s.lamp[1]); gl.uniform1f(u.T, s.T); gl.uniform1f(u.asp, s.asp); gl.uniform1f(u.open, s.open * (1 - .45 * s.night)); gl.uniform1i(u.flora, 2); gl.drawArrays(gl.POINTS, 0, hung); at.forEach(n => gl.disableVertexAttribArray(n));
     }
-    return { plant, draw, glass };
+    return { plant, draw, glass, awake };
   }
-  window.MERUW = window.MERUW || {}; window.MERUW.flora = Object.assign(flora, { seedbed, PLANTS });
+  window.MERUW = window.MERUW || {}; window.MERUW.flora = Object.assign(flora, { seedbed, PLANTS, press });
 })();

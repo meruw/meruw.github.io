@@ -170,9 +170,11 @@ footer.site a { color: var(--muted); }
   dl.finding dd { margin-bottom: 0.5rem; }
 }
 
-/* Intro (ident/). theme.js adds .intro to <html> before first paint, which covers the page in
-   the paper colour; intro.js adds .intro-live once its canvas is painted, and removes both
-   classes when the cat-shaped iris has opened onto the page. */
-html.intro { overflow: hidden; }
-html.intro:not(.intro-live)::before { content: ""; position: fixed; inset: 0; z-index: 9998; background: var(--paper); }
-.intro-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 9999; display: block; }
+/* The home page opens on a dark night, and a ring wakes the place (ident/magic.js, ident/ripple.js). This is
+   that same dark while nothing is drawn yet: one flat colour, so nothing changes when the drawing arrives. The
+   menu waits. */
+html.typing body.card { background: color-mix(in srgb, var(--veil), #000 25%); }
+html.typing .card > :is(header, nav, footer) { visibility: hidden; }
+html.fading .card > :is(header, nav, footer) { animation: arrive 1.1s ease; }
+@keyframes arrive { from { opacity: 0; } }
+.ripple { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 9999; display: block; }

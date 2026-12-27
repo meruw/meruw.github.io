@@ -8,26 +8,28 @@
   <meta name="description" content="Developer. Working notes on building and measuring AI systems in production.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=DM+Sans:wght@600&family=M+PLUS+Rounded+1c:wght@800&family=LINE+Seed+JP:wght@400;700&family=DotGothic16&display=swap">
-  <link rel="stylesheet" href="/style.css?v=4">
-  <!-- theme.js picks this view's palette before first paint. intro.js is deferred and has to be
-       declared first, because theme.js looks for it to decide whether to cover the page. -->
-  <script src="/ident/ripple.js" defer></script>
-  <script src="/ident/intro.js" defer data-tagline="MERUW · DEVELOPER"></script>
-  <script src="/ident/theme.js"></script>
-  <script src="/ident/garden.js" defer></script>
-  <script src="/ident/clouds.js" defer></script>
-  <script src="/ident/skies.js" defer></script>
-  <script src="/ident/flora.js" defer></script>
-  <script src="/ident/silk.js" defer></script>
-  <script src="/ident/dreams.js" defer></script>
-  <script src="/ident/air.js" defer></script>
-  <script src="/ident/magic.js" defer></script>
-  <script src="/ident/dither.js" defer></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=LINE+Seed+JP:wght@400;700&family=DotGothic16&display=swap">
+  <link rel="stylesheet" href="/style.css?v=5">
+  <!-- theme.js picks this view's palette before the first paint. -->
+  <script src="/ident/ripple.js?v=5" defer></script>
+  <script src="/ident/theme.js?v=5" data-page="home"></script>
+  <script src="/ident/birth.js?v=5" defer></script>
+  <script src="/ident/garden.js?v=5" defer></script>
+  <script src="/ident/clouds.js?v=5" defer></script>
+  <script src="/ident/skies.js?v=5" defer></script>
+  <script src="/ident/flora.js?v=5" defer></script>
+  <script src="/ident/nursery.js?v=5" defer></script>
+  <script src="/ident/silk.js?v=5" defer></script>
+  <script src="/ident/dreams.js?v=5" defer></script>
+  <script src="/ident/wonders.js?v=5" defer></script>
+  <script src="/ident/air.js?v=5" defer></script>
+  <script src="/ident/bubble.js?v=5" defer></script>
+  <script src="/ident/magic.js?v=5" defer></script>
+  <script src="/ident/dither.js?v=5" defer></script>
   <style>
     /* Home: a memory card. The window is one colour, the menu floats on it. */
     @property --bg { syntax: "<color>"; inherits: true; initial-value: #234; }
-    html { --bg: var(--c0); --fg: #f6f3ff; transition: --bg 1.2s ease; }
+    html { --bg: var(--c0); transition: --bg 1.2s ease; }
     html[data-save="pencil"] { --bg: var(--c1); }
     html[data-save="orb"] { --bg: var(--c2); }
     html[data-save="disk"] { --bg: var(--c3); }

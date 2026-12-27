@@ -13,8 +13,21 @@
   const { min, max, sin, cos, sqrt, PI, floor, abs, exp } = Math, TAU = PI * 2, clamp = (v, a, b) => max(a, min(b, v)), soft = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
   const mix = (a, b, p) => [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p, a[2] + (b[2] - a[2]) * p];
 
-  // W, H: size of the picture; X, Y: where the light is; colours as 0..1 triplets
-  function paint({ W, H, X, Y, room, one, two }) {
+  // Other skies for the same clouds. tones: four of them, from the deepest shade to the edge of light, at four distances
+  // from the burst, the farthest first. The rest is for air.js: the glow, the night far from it and near it, its
+  // mist, the flash inside a heap, two kinds of star, and what dimmed light turns into behind the words, near the
+  // glow, behind the cat, and wherever it is still too bright.
+  const MOODS = {
+    violet: { tones: null, gap: [.8, .66, .88], hot: [1, .26, .55], deep: [.018, .012, .05], near: [.34, .05, .3], mist: [.07, .03, .24], flash: [.75, .7, 1], stars: [[.16, .42, 1], [1, .32, .7]], hush: [[.66, .44, 1.04], [1.16, .5, .84], [.86, .5, 1.3], [1.12, .5, .92]] },
+    dawn: {
+      tones: [[[.09, .15, .35], [.19, .3, .57], [.38, .52, .82], [.72, .83, 1]], [[.24, .24, .48], [.46, .42, .7], [.74, .63, .84], [.99, .85, .9]], [[.62, .3, .37], [.94, .51, .47], [1, .73, .6], [1, .91, .8]], [[1, .62, .45], [1, .8, .61], [1, .94, .8], [1, .99, .94]]],
+      gap: [.84, .8, .9], hot: [1, .6, .38], deep: [.014, .026, .075], near: [.27, .13, .17], mist: [.05, .1, .26], flash: [.8, .86, 1], stars: [[.3, .58, 1], [1, .7, .5]], hush: [[.5, .64, 1.02], [1.02, .66, .72], [.62, .66, 1.12], [1.04, .72, .72]]
+    }
+  };
+
+  // W, H: size of the picture; X, Y: where the light is; colours as 0..1 triplets; mood: one of those above
+  function paint({ W, H, X, Y, room, one, two, mood }) {
+    const sky = MOODS[mood] || MOODS.violet;
     let s = 1673964989; const rnd = () => { s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, near = (a, b) => a + (b - a) * rnd(), N = W * H, U = H / 800, SLOPE = .27, line = px => Y - (px - X) * SLOPE;
 
     // a small seamless texture of plain smooth noise
@@ -58,7 +71,7 @@
     const wx = new Float32Array(N), wy = new Float32Array(N), f1 = .5 / U, f2 = 2.1 / U; for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) { wx[i] = ((tex(drift, x * f1, y * f1) - .5) * 14 + (tex(drift, x * f2 + 40, y * f2) - .5) * 8) * U; wy[i] = ((tex(drift, x * f1 + 90, y * f1 + 30) - .5) * 14 + (tex(drift, x * f2 + 7, y * f2 + 160) - .5) * 8) * U; }
 
     // ---- four tones, deepest shade to edge of light, at four distances from the burst; the place lends some of its own colour ----
-    const own = (c, t, p) => { const m = max(...t); return mix(c, t.map((v, i) => v / m * max(...c)), p); }, TONES = [
+    const own = (c, t, p) => { const m = max(...t); return mix(c, t.map((v, i) => v / m * max(...c)), p); }, TONES = sky.tones || [
       [own([.08, .09, .4], room, .15), own([.16, .19, .68], room, .15), own([.33, .34, .92], room, .12), own([.66, .58, 1], two, .15)],
       [own([.2, .12, .55], two, .06), own([.37, .2, .76], two, .08), own([.62, .38, .93], two, .15), own([.94, .66, .98], one, .15)],
       [own([.5, .13, .6], one, .05), own([.9, .24, .6], one, .08), own([1, .53, .77], one, .18), own([1, .8, .9], one, .25)],
@@ -90,7 +103,7 @@
         if (seenAt[g] || !hole(g)) continue; const cells = [g], c = [0, 0, 0]; let m = 0, edge = false; seenAt[g] = 1;
         for (let i = 0; i < cells.length; i++) { const q = cells[i], x = q % W; if (x < 1 || x > W - 2 || q < W || q >= N - W) { edge = true; continue; } for (const n of [q - 1, q + 1, q - W, q + W]) if (hole(n)) { if (!seenAt[n]) { seenAt[n] = 1; cells.push(n); } } else if (A[n] > .5) { for (let k = 0; k < 3; k++) c[k] += C[n * 3 + k] / A[n]; m++; } }
         solid(cells, c, m, edge); } };
-      if (!near_) close(g => A[g] < .5, (cells, c, m, edge) => { if (!edge && m && cells.length < room_) for (const q of cells) { for (let k = 0; k < 3; k++) C[q * 3 + k] = c[k] / m * [.8, .66, .88][k]; A[q] = 1; } });
+      if (!near_) close(g => A[g] < .5, (cells, c, m, edge) => { if (!edge && m && cells.length < room_) for (const q of cells) { for (let k = 0; k < 3; k++) C[q * 3 + k] = c[k] / m * sky.gap[k]; A[q] = 1; } });
       // and crumbs that belong to no cloud are swept away
       close(g => A[g] >= .02, (cells, c, m) => { if (cells.length < (near_ ? .016 * H : .09 * H) ** 2) for (const q of cells) A[q] = 0; });
       for (let g = 0; g < N; g++) if (A[g] > 0) { const o = (base + g) * 4; for (let q = 0; q < 3; q++) out[o + q] = 255 * C[g * 3 + q] / A[g]; out[o + 3] = 255 * A[g]; }
@@ -115,5 +128,5 @@
     const got = r => done(new ImageData(r.data, r.W, r.H)), alone = () => setTimeout(() => got(paint(o)), 60);
     try { const w = new Worker(here); w.onmessage = e => { w.terminate(); got(e.data); }; w.onerror = () => { w.terminate(); alone(); }; w.postMessage(o); return () => w.terminate(); } catch (e) { alone(); }
   };
-  window.MERUW.clouds.paint = paint;
+  window.MERUW.clouds.paint = paint; window.MERUW.clouds.MOODS = MOODS;
 })();

@@ -90,7 +90,7 @@
     // the threads, ribbon after ribbon
     const MANY = 210, STEPS = 150, v = [], ix = []; for (let i = 0; i < MANY; i++) { const k = (i * .618034 + .11) % 1, base = v.length / 4; for (let j = 0; j <= STEPS; j++) v.push(j / STEPS, -1, i, k, j / STEPS, 1, i, k); for (let j = 0; j < STEPS; j++) { const a = base + j * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
     const threads = store(new Float32Array(v)), order = store(new Uint16Array(ix), gl.ELEMENT_ARRAY_BUFFER), GRAINS = 3400, grains = store(Float32Array.from({ length: GRAINS * 4 }, Math.random));
-    let vel, prs, dye, curl, div, guide, gold, shape = 0, last = 0, was = null, flowed = 0;
+    let vel, prs, dye, curl, div, guide, gold, shape = 0, last = 0, was = null, flowed = 0, goal = 90;
     function fit(w, h) {
       const asp = w / h; if (Math.abs(asp - shape) > .01) { [vel, prs, dye, curl, div, guide].forEach(drop); shape = asp; const a = Math.round(Math.sqrt(asp) * 128), b = Math.round(128 / Math.sqrt(asp)), c = Math.round(Math.sqrt(asp) * 620), d = Math.round(620 / Math.sqrt(asp)); vel = pair(a, b); prs = pair(a, b); curl = sheet(a, b); div = sheet(a, b); guide = sheet(a * 2, b * 2); dye = pair(c, d); flowed = 0; }
       if (!gold || gold.w !== w || gold.h !== h) { drop(gold); gold = sheet(w, h, gl.UNSIGNED_BYTE); }
@@ -107,13 +107,14 @@
     function draw(s) {
       const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight; fit(w, h); const dt = Math.min(Math.max(s.T - last, 0), 1 / 30); last = s.T;
       let push = [0, 0]; if (was && dt) { const x = s.lamp[0] - was[0], y = was[1] - s.lamp[1], l = Math.hypot(x, y), k = l ? Math.min(l, .06) / l * 1.5 : 0; push = [x * k * 6, y * k * 6].map(v => v * .55); } was = [...s.lamp];
-      if (!flowed) { flowed = 1; const n = s.still ? 320 : 90; for (let i = 0; i < n; i++) step(Object.assign({}, s, { T: s.T - (n - i) / 40, open: 1 }), 1 / 40, [0, 0]); } if (dt) step(s, dt, push);
+      goal = s.still ? 320 : 90; for (let i = 0; i < (s.still ? 20 : 5) && flowed < goal; i++, flowed++) step(Object.assign({}, s, { T: s.T - (goal - flowed) / 40, open: 1 }), 1 / 40, [0, 0]);      // a head start, a few steps at a time
+       if (dt) step(s, dt, push);
       // gold goes on a sheet of its own
       gl.bindFramebuffer(gl.FRAMEBUFFER, gold.f); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
       for (const [name, buffer, count] of [['thread', threads, 0], ['dust', grains, GRAINS]]) { const p = P[name], u = p.u; gl.useProgram(p.p); common(u, s); bind(u, [['vel', vel.a]]); gl.uniform2f(u.size, w, h); gl.uniform1f(u.open, s.open); gl.uniform3fv(u.ink, s.ink); gl.bindBuffer(gl.ARRAY_BUFFER, buffer); const at = gl.getAttribLocation(p.p, 'a'); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 4, gl.FLOAT, false, 0, 0); if (count) gl.drawArrays(gl.POINTS, 0, count); else { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, order); gl.drawElements(gl.TRIANGLES, ix.length, gl.UNSIGNED_SHORT, 0); } }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, gold.t); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, dye.a.t);
     }
-    return { draw, plant() { return true; } };
+    return { draw, awake: () => Object.values(P).map(program.ready).every(Boolean), settled: () => flowed >= goal, plant() { return true; } };
   }
   window.MERUW = window.MERUW || {}; window.MERUW.silk = silk;
 })();
