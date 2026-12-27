@@ -566,7 +566,7 @@
   function needs(place) {
     const [name] = place, [room, one, two] = place.slice(1, 4).map(hex), k = min(2048 / W, devicePixelRatio || 1, 1.5), narrow = W < 760, at = { asp: W / H, cx: cx / H, cy: cy / H, S: S / H, foot: floor / H, slim: narrow };
     if (name === 'cosmos') { const q = min(1, 1400 / max(W, H)) * min(1.2, k), a = Math.round(W * q), h = Math.round(H * q); return { W: a, H: h, X: (cx - S * 1.02) * q, Y: shore * q - h * .06, room, one, two, mood: place[4] }; }
-    return { place: name, W: Math.round(W * k), H: Math.round(H * k), k, room, one, two, cx, cy, S, shore, left: narrow ? 0 : text[1] * H, at: { ...at, hor: shore / H, names, head: [text[0], text[2]] }, seed: 4 + SCENES.indexOf(name) };
+    return { place: name, W: Math.round(W * k), H: Math.round(H * k), k, room, one, two, cx, cy, S, shore, left: narrow ? 0 : text[1] * H, at: { ...at, hor: shore / H, names, head: [text[0], text[2]], list: [text[3], text[4]] }, seed: 4 + SCENES.indexOf(name) };
   }
   function plant(w, later) {
     const { su, place } = w, [name] = place, { wonders, nursery, clouds } = window.MERUW; w.asked = true; if (!su) return; if (w.brewing) { w.brewing(); w.brewing = null; } const o = needs(place), kept = later && w.stock && w.stock.for === W + 'x' + H ? w.stock : null;

@@ -210,7 +210,7 @@
         if (scene > 23.5 && !film) words = mix(.5, max(.5 * (1. - smoothstep(-.1, text.y + .4, raw.x)), .5 * smoothstep(text.z + .42, 0., raw.y) * (1. - smoothstep(text.x * .5, text.x + .5, raw.x))), wide);
       }
       if (film) words = max(smoothstep(text.z + .05, text.z, raw.y) * (1. - smoothstep(text.x - .05, text.x + .06, raw.x)), .8 * smoothstep(rows.x - .05, rows.x + .02, raw.y) * smoothstep(rows.y + .05, rows.y - .02, raw.y) * (1. - smoothstep(text.y - .1, text.y + .06, raw.x)));
-      if (film && scene > 25.5 && scene < 27.5) words = max(.3 * smoothstep(text.z + .3, 0., raw.y) * (1. - smoothstep(text.x * .4, text.x + .45, raw.x)), .5 * wide * smoothstep(rows.x - .1, rows.x + .04, raw.y) * smoothstep(rows.y + .1, rows.y - .04, raw.y) * (1. - smoothstep(0., text.y + .1, raw.x)));      // the sky of the cape is dark by itself where the name is: a patch would show against it
+      if (film && (scene > 25.5 && scene < 27.5 || scene > 28.5)) words = max(.3 * smoothstep(text.z + .3, 0., raw.y) * (1. - smoothstep(text.x * .4, text.x + .45, raw.x)), .5 * wide * smoothstep(rows.x - .1, rows.x + .04, raw.y) * smoothstep(rows.y + .1, rows.y - .04, raw.y) * (1. - smoothstep(0., text.y + .1, raw.x)));      // the sky of the cape is dark by itself where the name is: a patch would show against it
       float up_ = clamp((seat.y + seat.z - raw.y) / (2. * seat.z), 0., 1.), cat_ = pace.x > 0. || !(whole() || film && young > .5) ? 1. : film ? grown(spring.z - 1.4 - 1.1 * up_, .9) : grown(spring.z - 1.2 - .9 * up_, 1.);      // behind the ring its hollow comes with the cat, from the paws up; otherwise the cat is there already
       vec2 b = (raw - seat.xy - vec2(0., .1 * seat.z)) / seat.z; float r = length(b * vec2(1., .84)), body = smoothstep(1.35, .45, r) * mix(1., .4, smoothstep(hor + .02, hor + .12, raw.y)) * cat_, quiet = max(words, wide * (1. - smoothstep(reach - .15, reach + .62, raw.x)));
       vec3 print_ = over.rgb; bool meadow = scene > 1.5 && scene < 2.5; float face_ = meadow ? 0. : smoothstep(1., .6, length((raw - seat.xy + vec2(.12, .36) * seat.z) / seat.z)) * cat_; over.rgb *= 1. - .5 * face_; sunny *= 1. - .7 * face_; add *= 1. - .6 * face_;
@@ -249,7 +249,7 @@
       // the wood shines through the water, and the cat is made of light too: it stands in a little shade of its own
       if (scene > 25.5 && scene < 26.5) c *= mix(vec3(1.), vec3(.7, .76, .78), cat_ * smoothstep(1.5, .42, min(length((raw - seat.xy + vec2(.2, .4) * seat.z) / seat.z / vec2(.98, .78)), length((raw - seat.xy - vec2(.1, .52) * seat.z) / seat.z / vec2(1.02, .86)))));
       c *= pow(1. / pow(1. + k * k * k, .3333), .4545);
-      c *= (1. - (film ? 0. : .3) * smoothstep(.45, 1.25, length((raw - vec2(asp * .58, .5)) / vec2(asp * .62, .74)))) * (1. - (scene > 25.5 && scene < 27.5 && film ? 0. : .5) * night);      // the cape has its own night
+      c *= (1. - (film ? 0. : .3) * smoothstep(.45, 1.25, length((raw - vec2(asp * .58, .5)) / vec2(asp * .62, .74)))) * (1. - ((scene > 25.5 && scene < 27.5 || scene > 28.5) && film ? 0. : .5) * night);      // these have a night of their own
       gl_FragColor = vec4(c, 1.);
     }`;
 
