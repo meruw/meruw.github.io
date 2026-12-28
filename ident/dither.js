@@ -8,10 +8,10 @@
   'use strict';
   const quiet = matchMedia('(prefers-reduced-motion: reduce)'), OUT = 620, IN = 520, CELL = 6;
   const BAYER = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21].map(v => (v + .5) / 64);
-  let cv = null, busy = false, from = null, wear = null;
+  let cv = null, busy = false, from = null;
 
   function colours() {
-    if (wear) return wear; const set = window.MERUW && window.MERUW.lights, css = getComputedStyle(document.documentElement);
+    const set = window.MERUW && window.MERUW.lights, css = getComputedStyle(document.documentElement);
     return set || [css.getPropertyValue('--c0').trim() || '#234', '#fff', '#fff', '#fff'];
   }
   function sheet() {
@@ -45,13 +45,39 @@
     if (quiet.matches) return;
     e.preventDefault(); if (busy) return; busy = true;
     const r = a.getBoundingClientRect(), key = !e.detail; from = key ? [r.x + Math.min(r.width, 200) / 2, r.y + r.height / 2] : [e.clientX, e.clientY];
-    wear = a.dataset.wave ? a.dataset.wave.split(',') : null; try { sessionStorage.setItem('from', from.map((v, i) => v / [innerWidth, innerHeight][i])); } catch {}      // a link can lead into other colours; the next page may start where this one was touched
+if (a.dataset.ahead) return dive(a, to);
     play(...from, 0, 1, OUT, () => { location.href = to.href; setTimeout(clear, 4000); });      // if the next page never comes, give this one back
   });
-  // the water of the about page takes a moment to prepare: it is begun when somebody points at the way there
-  let begun = false;
-  for (const kind of ['pointerover', 'focusin']) addEventListener(kind, e => { const a = e.target.closest && e.target.closest('a[data-ahead]'); if (!a || begun || quiet.matches) return; begun = true; const s = document.createElement('script'); s.src = a.dataset.ahead; s.onload = () => { const p = window.MERUW.pond(document.createElement('canvas')); let n = 0; (function wait() { if (p && !p.ready && n++ < 90) setTimeout(wait, 40); })(); }; document.head.append(s); });
+  // ---- into the water ----
+  // The about page opens out of a painted pond, and its water already opens here, in a circle from where the link was
+  // touched. The next page starts from the same picture. The pond takes a moment to prepare, so it is begun when the page
+  // is at rest, or when somebody points at the way there; if it is late, a drop falls first.
+  let pond = null, asked = false; const sea = document.createElement('canvas'); sea.setAttribute('aria-hidden', 'true');
+  function prepare(a) { if (asked || quiet.matches) return; asked = true; const s = document.createElement('script'); s.src = a.dataset.ahead; s.onload = () => { pond = window.MERUW.pond(sea); let n = 0; (function wait() { if (pond && !pond.ready && !pond.dead && n++ < 120) setTimeout(wait, 40); })(); }; document.head.append(s); }
+  function cover() { sea.style.cssText = 'position:fixed;left:0;top:0;z-index:9999;pointer-events:none;image-rendering:pixelated'; pond.size(innerWidth, innerHeight, true); document.body.append(sea); }
+  const reach = (x, y) => Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 90, dark = () => { let t = null; try { t = localStorage.getItem('light'); } catch {} return (t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) ? 1 : 0; };
+  function dive(a, to) {
+    prepare(a); const [x, y] = from, t0 = performance.now(), night = dark(); let g = null;
+    (function wait() {
+      const late = (performance.now() - t0) / 1000; if (pond && pond.ready) { if (cv) cv.remove(); return opened(); } if (late > 1.4 || pond && pond.dead) return location.href = to.href;
+      if (late > .03) { g = g || sheet(); g.clearRect(0, 0, cv.width, cv.height); for (let i = 0; i < 3; i++) { const age = late - i * .16; if (age <= 0) continue; g.strokeStyle = `rgba(223,230,247,${.7 * Math.exp(-age * 1.6)})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, age * 90, age * 66, 0, 0, 7); g.stroke(); } } requestAnimationFrame(wait);
+    })();
+    function opened() {
+      cover(); pond.touch(x, y, 1.3); const t1 = performance.now(), far = reach(x, y), SPAN = 820;
+      (function go() {
+        const ms = performance.now() - t1, u = Math.min(1, ms / SPAN), s = ms / 1000; if (u < 1) { pond.open(x, y, far * u * (.35 + .65 * u)); pond.draw(s, 1, night); return requestAnimationFrame(go); }
+        pond.open(); pond.draw(s, 1, night); try { sessionStorage.setItem('sea', JSON.stringify({ url: sea.toDataURL(), w: innerWidth, h: innerHeight, dw: parseFloat(sea.style.width), dh: parseFloat(sea.style.height), s, x, y, night })); } catch {}
+        location.href = to.href; setTimeout(() => { clear(); sea.remove(); }, 4000);
+      })();
+    }
+  }
+  for (const kind of ['pointerover', 'focusin', 'pointerdown']) addEventListener(kind, e => { const a = e.target.closest && e.target.closest('a[data-ahead]'); if (a) prepare(a); });
+  (function rest(n) { const a = document.querySelector('a[data-ahead]'), v = window.MERUW && window.MERUW.visit; if (!a || quiet.matches || asked || n > 60) return; if (v && v.lit()) return setTimeout(() => (window.requestIdleCallback || setTimeout)(() => prepare(a)), 3200); setTimeout(rest, 700, n + 1); })(0);
   // back again, from the browser's cache: the page is still covered, so uncover it
+  addEventListener('pageshow', e => {
+    if (!e.persisted || !sea.isConnected || !pond) return; const [x, y] = from, far = reach(x, y), t0 = performance.now(), night = dark(); busy = false;
+    (function shut() { const u = Math.min(1, (performance.now() - t0) / 560); if (u >= 1 || pond.dead) return sea.remove(); pond.open(x, y, far * (1 - u) ** 1.6); pond.draw(u * .5, 1, night); requestAnimationFrame(shut); })();
+  });
   addEventListener('pageshow', e => { if (e.persisted && cv && cv.isConnected) play(...(from || [innerWidth / 2, innerHeight / 2]), 1, 0, IN, clear); });
   window.MERUW = window.MERUW || {}; window.MERUW.leave = { play, clear };
 })();

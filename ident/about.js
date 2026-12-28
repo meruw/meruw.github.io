@@ -1,7 +1,7 @@
 /* meruw.dev: the about page.
  *
- * It opens under water: the pond of pond.js fills the window, something falls in where the visitor came from, and a ring
- * (ripple.js) wipes the water away from the paper. The same pond waits at the foot of the page, where it grows when it
+ * It opens out of the painted water: the pond of pond.js fills the window, and a ring (ripple.js), from where the visitor
+ * touched the way here, wipes it away from the paper. The same pond waits at the foot of the page, where it grows when it
  * comes in sight, follows the hand, and changes with the light. Without WebGL, or without motion, the page is just there.
  */
 (function () {
@@ -11,7 +11,7 @@
 
   // ---- the water at the foot ----
   let seen = false, grown = 0, t = 0, last = 0, raf = 0, next = 4, hand = null;
-  function fit() { const { width, height } = foot.getBoundingClientRect(); pond.size(width, height, false); if (still || !seen) paint(); }
+  function fit() { const { width, height } = foot.getBoundingClientRect(); pond.deepen(foot.parentNode.querySelector('nav').offsetHeight + 74); pond.size(width, height, false); if (still || !seen) paint(); }
   function paint() { pond.draw(t, still ? 1 : 1 - (1 - grown) ** 2.2, dark()); }
   function live(ms) {
     raf = seen ? requestAnimationFrame(live) : 0; if (ms - last < 30) return; const dt = Math.min(.05, (ms - last) / 1000); last = ms; t += dt; grown = Math.min(1, grown + dt / 3.4);
@@ -25,17 +25,23 @@
   }
 
   // ---- the way in ----
-  if (!root.classList.contains('typing') || !pond || !M.ripple) { show(); return settle(); }
-  let from = null; try { from = sessionStorage.getItem('from'); sessionStorage.removeItem('from'); } catch {}
-  const [x, y] = from ? from.split(',').map((v, i) => v * [innerWidth, innerHeight][i]) : [innerWidth * .5, innerHeight * .42], since = performance.now(), night = dark();
+  // From the home page the water is already there: its picture is behind this page (see the head of it, and dither.js), and
+  // the ring opens it at once. For whoever comes straight here the pond opens first, in a circle, out of the bare paper.
+  const sea = window.SEA, dry = () => { root.style.background = ''; show(); settle(); }; if (!root.classList.contains('typing') || !pond || !M.ripple) return dry();
+  const [x, y] = sea ? [sea.x, sea.y] : [innerWidth * .5, innerHeight * .42], since = performance.now(), night = dark(), far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 90, OPEN = .8, REST = .25;
+  function part(water, w, h) {
+    const k = Math.min(devicePixelRatio || 1, 1.5), film = document.createElement('canvas'); film.width = Math.round(innerWidth * k); film.height = Math.round(innerHeight * k); const g = film.getContext('2d'), z = film.width / innerWidth; g.imageSmoothingEnabled = false; g.drawImage(water, 0, 0, w * z, h * z);
+    const ring = M.ripple(film, x, y); if (!ring) return dry(); ring(0); document.body.append(M.ripple.canvas); root.style.background = ''; show(); cv.className = ''; settle(); const t1 = performance.now();
+    requestAnimationFrame(function open() { if (ring((performance.now() - t1) / 1000)) requestAnimationFrame(open); });
+  }
+  const late = most => performance.now() - since > most || document.hidden;
+  if (sea) { const picture = new Image(); picture.src = sea.url; return picture.decode().then(function wait() { if (late(2600)) return dry(); if (!M.ripple.ready()) return setTimeout(wait, 12); part(picture, sea.dw, sea.dh); }, dry); }
   (function wait() {
-    if (pond.dead || performance.now() - since > 2600 || document.hidden) { show(); return settle(); } if (!pond.ready || !M.ripple.ready()) return setTimeout(wait, 16);
-    cv.className = 'sea'; document.body.append(cv); pond.size(innerWidth, innerHeight, true); pond.draw(0, 1, night); cv.animate([{ opacity: 0 }, { opacity: 1 }], 420); let t0 = 0, fell = false;
+    if (pond.dead || late(1500)) return dry(); if (!pond.ready || !M.ripple.ready()) return setTimeout(wait, 16);
+    pond.size(innerWidth, innerHeight, true); pond.touch(x, y, 1.3); pond.open(x, y, 0); pond.draw(0, 1, night); cv.className = 'sea'; document.body.append(cv); let t0 = 0;
     requestAnimationFrame(function under(ms) {
-      t0 = t0 || ms; const s = (ms - t0) / 1000; if (s > .3 && !fell) { fell = true; pond.touch(x, y, 1.3); } pond.draw(s, 1, night); if (s < .78) return requestAnimationFrame(under);
-      const k = Math.min(devicePixelRatio || 1, 1.5), film = document.createElement('canvas'); film.width = Math.round(innerWidth * k); film.height = Math.round(innerHeight * k); const g = film.getContext('2d'), z = film.width / innerWidth; g.imageSmoothingEnabled = false; g.drawImage(cv, 0, 0, parseFloat(cv.style.width) * z, parseFloat(cv.style.height) * z);
-      const ring = M.ripple(film, x, y); if (!ring) { show(); return settle(); } ring(0); document.body.append(M.ripple.canvas); show(); cv.className = ''; settle(); const t1 = performance.now();
-      requestAnimationFrame(function open() { if (ring((performance.now() - t1) / 1000)) requestAnimationFrame(open); });
+      t0 = t0 || ms; const s = (ms - t0) / 1000, u = Math.min(1, s / OPEN); if (u < 1) pond.open(x, y, far * u * (.35 + .65 * u)); else pond.open(); pond.draw(s, 1, night); if (s < OPEN + REST) return requestAnimationFrame(under);
+      part(cv, parseFloat(cv.style.width), parseFloat(cv.style.height));
     });
   })();
 })();

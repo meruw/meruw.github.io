@@ -81,10 +81,9 @@ header.site nav a { color: var(--muted); margin-left: 1.25rem; }
 header.site nav a:hover { color: var(--ink); }
 /* Day or night: a disc, half in the shade, that turns over */
 header.site nav { display: flex; align-items: center; }
-.light { appearance: none; border: 0; background: none; color: var(--muted); padding: .5rem; margin: -.5rem -.5rem -.5rem .75rem; line-height: 0; cursor: pointer; }
-.light:hover { color: var(--ink); } .light:focus-visible { outline: 1px solid currentColor; outline-offset: -3px; border-radius: 50%; }
-.light svg { width: 15px; height: 15px; transition: rotate .6s cubic-bezier(.3, 1.3, .5, 1); } :root[data-now="dark"] .light svg { rotate: 180deg; }
-@media (prefers-reduced-motion: reduce) { .light svg { transition: none; } }
+.light { appearance: none; border: 0; background: none; padding: .5rem 0; margin: -.5rem 0 -.5rem 1.25rem; line-height: 0; cursor: pointer; } .light canvas { display: block; width: 48px; height: 22px; image-rendering: pixelated; }
+.light:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+@media (max-width: 26rem) { header.site nav a, .light { margin-left: .8rem; } }
 @media print { .light { display: none; } }
 
 /* Type */

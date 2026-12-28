@@ -2,7 +2,8 @@
  *
  * Three of the projects in one place. A ball of yarn rolls by and leaves its thread behind, and Molly goes after it, as
  * the cat of Oniria does; the flowers of flowers4u come up along the thread, as high as the words leave room for; and the butterfly is
- * the Lorenz attractor of Butterfly Effect, two wings of orbits, computed as it flies. A click plants one more flower.
+ * the Lorenz attractor of Butterfly Effect, two wings of orbits, computed as it flies. A click plants one more flower,
+ * up to a few.
  * Everything is painted in dots by voxel.js, with the grain of the pond at the foot of the page.
  */
 (function () {
@@ -13,13 +14,13 @@
   const chance = (i, k) => { const s = sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
   const COLOURS = { rose: ['#b77fa6', '#8f6fb0'], daisy: ['#eef1fa', '#dfe3f8'], lavender: ['#7d7fc4', '#8f79bd'], peony: ['#c98bb0', '#e9d3e6'], dahlia: ['#8b62a8', '#6f5aa6'], violet: ['#6474bd', '#7a74c4'] };
   const DAY = { stem: '#4b7f8c', leaf: '#6b9ba3', yarn: '#e58aa6', band: '#f5bccb', wing: ['#b9a8dd', '#88a5cf', '#567eb0', '#33659a', '#234c71'] }, NIGHT = { stem: '#3d6f80', leaf: '#5f929d', yarn: '#e58aa6', band: '#f5bccb', wing: ['#4b4680', '#38669b', '#7596c8', '#b3c6ec', '#ffffff'] };
-  let W = 0, H = 0, cell = 2, ground = 0, pal = DAY, inks = [], flowers = [], planted = [], slim = false, room = [0, 0], rest = 0, stop = 0, t = 0, last = 0, seen = false, raf = 0, hand = null, high = null;
+  let sown = -9, W = 0, H = 0, cell = 2, ground = 0, pal = DAY, inks = [], flowers = [], planted = [], slim = false, room = [0, 0], rest = 0, stop = 0, t = 0, last = 0, seen = false, raf = 0, hand = null, high = null;
   const line = x => ground + sin(x * .021 + 1.2) * 3.4 + sin(x * .0083) * 4.6;      // where the thread lies
 
   // ---- where everything goes ----
   function fit() {
     const k = devicePixelRatio || 1, r = box.getBoundingClientRect(), c = max(1, round(2 * k)) / k, w = ceil(r.width / c), h = ceil(r.height / c); if (w === W && h === H) return; cell = c; W = cv.width = w; H = cv.height = h; cv.style.width = w * c + 'px'; cv.style.height = h * c + 'px'; v.size(w, h); g.imageSmoothingEnabled = false;
-    slim = r.width < 760; const at = q => { const b = document.querySelector(q).getBoundingClientRect(); return { right: (b.right - r.x) / c, top: (b.top - r.y) / c, low: (b.bottom - r.y) / c }; }, head = at('.top h1 span'), who = at('.who'), bar = at('header.site'); room = [head, who, bar]; ground = h - (slim ? 16 : 20) / c; rest = slim ? w * .3 : w * .53; stop = slim ? w * .74 : w * .735;
+    slim = r.width < 760; const at = q => { const b = document.querySelector(q).getBoundingClientRect(); return { left: (b.left - r.x) / c, right: (b.right - r.x) / c, top: (b.top - r.y) / c, low: (b.bottom - r.y) / c }; }, head = at('.top h1 span'), who = at('.who'), bar = at('header.site'), menu = at('header.site nav'); room = [head, who, bar, menu]; ground = h - (slim ? 16 : 20) / c; rest = slim ? w * .3 : w * .53; stop = slim ? w * .74 : w * .735;
     const top = x => x < who.right + 14 ? who.low + 14 : x < head.right + 10 ? head.low + 16 : bar.low + 34, step = slim ? 15 : 23, kinds = M.flower.kinds; flowers = [];
     for (let i = 0, x = step * .4; x < w + 8; i++, x += step * (.62 + .8 * chance(i, 1))) {
       if (!slim && abs(x - rest - 6) < 30 || slim && abs(x - rest) < 24) continue; const tall = ground - top(x), rise = slim ? .55 + .45 * x / w : .5 + .5 * soft((x / w - .3) / .55), back = i % 3 === 1, kind = kinds[floorOf(chance(i, 2) * 6)], size = (slim ? 15 : 20) + (slim ? 12 : 25) * chance(i, 3) * (.35 + .65 * rise);
@@ -51,14 +52,26 @@
     for (let i = 0; i < orbits.length; i++) orbits[i] *= keep;
     for (let i = 0; i < MANY; i++) { let x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; for (let n = 0; n < steps; n++) { const dx = 10 * (y - x), dy = x * (28 - z) - y, dz = x * y - 8 / 3 * z; x += dx * STEP; y += dy * STEP; z += dz * STEP; const a = TW / 2 + (x + y * .06) * 3.7 | 0, b = TH / 2 - (z - 24.5) * 2.05 | 0; if (a >= 0 && b >= 0 && a < TW && b < TH) orbits[b * TW + a]++; } P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; }
   }
-  const fly = { x: 0, y: 0, vx: 0, vy: 0, flap: 0, size: 1 };
+  // It goes its own way, and now and then it comes down on a letter of the first line of the title, folds its wings and
+  // rests there; the word gives a little under it. It never comes to the hand, where it would be in the way.
+  const fly = { x: 0, y: 0, vx: 0, vy: 0, flap: 0, size: 1, open: 1, on: null, last: -1, until: 5.5 }, title = document.querySelector('.top h1 span'), words = title.textContent.split(' ').map((w, i, all) => { const s = document.createElement('span'); s.className = 'word'; s.textContent = w; return i < all.length - 1 ? [s, ' '] : [s]; }).flat(); title.replaceChildren(...words);
+  let perches = [];      // the tops of the tall letters of the first line, and the word each belongs to
+  function letters() {
+    if (slim) { perches = flowers.filter(f => f.top && !f.back && f.h > 60).map(f => ({ word: null, x: f.top[0], y: f.top[1] + 4 })); return; }      // where the words are close together, on the flowers
+    const r = cv.getBoundingClientRect(), all = [...title.children], first = all[0].getBoundingClientRect(), size = parseFloat(getComputedStyle(title).fontSize), range = document.createRange(); perches = [];
+    for (const w of all) { const b = w.getBoundingClientRect(); if (Math.abs(b.top - first.top) > size * .4) break; [...w.textContent].forEach((c, i) => { if (!/[AIldb]/.test(c)) return; range.setStart(w.firstChild, i); range.setEnd(w.firstChild, i + 1); const q = range.getBoundingClientRect(); perches.push({ word: w, x: (q.left + q.width / 2 - r.x) / cell, y: (b.top + b.height / 2 - size * (c === 'l' || c === 'd' || c === 'b' ? .43 : .36) - r.y) / cell }); }); }
+  }
+  const rest_ = w => { for (const s of title.children) s.classList.toggle('held', s === w); };
   function butterfly(here) {
-    const open = .66 + .34 * cos(fly.flap), size = slim ? .62 : 1, lift = .12 + (1 - open) * .8, tilt = clamp(fly.vx * .05, -.3, .3);
-    for (let b = 0; b < TH; b++) for (let a = 0; a < TW; a++) { const o = orbits[b * TW + a]; if (o < .35) continue; const l = 1 - exp(-(o ** 1.1) * (slim ? .17 : .3)), u = (a - TW / 2) * size, x = fly.x + u * (.2 + .8 * open) | 0, y = fly.y + (b - TH / 2) * size - abs(u) * lift + u * tilt | 0, n = grain[(y & 63) << 6 | x & 63] / 255; if (l * 1.1 * here < n) continue; v.dot(x, y, 400, inks[clamp(l * 5.4 + (n - .5) * 1.4 | 0, 0, 4)]); }
+    const open = fly.open, size = fly.size * (slim ? .62 : 1), lift = .12 + (1 - open) * .8, tilt = clamp(fly.vx * .05, -.3, .3), words = room[slim ? 1 : 3];      // it fades before it reaches the menu, or the words above it on a phone
+    for (let b = 0; b < TH; b++) for (let a = 0; a < TW; a++) { const o = orbits[b * TW + a]; if (o < .35) continue; const l = 1 - exp(-(o ** 1.1) * (slim ? .17 : .3)), u = (a - TW / 2) * size, x = fly.x + u * (.2 + .8 * open) | 0, y = fly.y + (b - TH / 2) * size - abs(u) * lift + u * tilt | 0, n = grain[(y & 63) << 6 | x & 63] / 255; if (l * 1.1 * here < n || y < words.low + 12 && x > words.left - 6 && x < words.right + 6 && (y - words.low - 1) / 11 <= n) continue; v.dot(x, y, 400, inks[clamp(l * 5.4 + (n - .5) * 1.4 | 0, 0, 4)]); }
   }
   function wander(dt) {
-    const right = room[0].right || W * .5, cx = slim ? W * .62 : (right + W * .97) / 2, wide = slim ? W * .2 : (W * .97 - right) * .3, low = slim ? room[1].low : room[2].low, tall = ground - low, near = hand && hand[0] > (slim ? 0 : right - 30) && hand[1] < ground - 20; const to = near ? [hand[0], hand[1] - 16] : [cx + sin(t * .31) * wide, low + tall * (slim ? .24 : .27) + sin(t * .53 + 1) * tall * .1];
-    fly.vx += ((to[0] - fly.x) * .9 - fly.vx * 1.5) * dt; fly.vy += ((to[1] - fly.y) * .9 - fly.vy * 1.5) * dt; fly.x += fly.vx * dt; fly.y += fly.vy * dt; fly.flap += dt * (3.4 + min(7, hypot(fly.vx, fly.vy) * .09) + max(0, -fly.vy) * .08);
+    const right = room[0].right || W * .5, cx = slim ? W * .62 : (right + W * .97) / 2, wide = slim ? W * .2 : (W * .97 - right) * .3, low = slim ? room[1].low : room[2].low, tall = ground - low, spot = fly.on;
+    if (t > fly.until) { if (spot) { fly.on = null; rest_(null); fly.until = t + 9 + 6 * chance(t | 0, 1); fly.vy -= 60; } else { letters(); if (perches.length) { let i = chance(t | 0, 2) * perches.length | 0; if (i === fly.last) i = (i + 1) % perches.length; fly.last = i; fly.on = perches[i]; fly.until = t + 9 + 3 * chance(t | 0, 3); } } }
+    const small = .5, foot = 44 * small * (slim ? .62 : 1), to = spot ? [spot.x, spot.y - foot] : [cx + sin(t * .31) * wide, max(low + (TH * .5 + TW * .3) * (slim ? .62 : 1), low + tall * (slim ? .24 : .27) + sin(t * .53 + 1) * tall * .1)], far = hypot(to[0] - fly.x, to[1] - fly.y), down = spot && far < 7; if (down) rest_(spot.word);
+    const pull = spot ? 2.2 : .9, drag_ = spot ? 2.6 : 1.5, arc = spot && far > 40 ? -26 : 0; fly.vx += ((to[0] - fly.x) * pull - fly.vx * drag_) * dt; fly.vy += ((to[1] + arc - fly.y) * pull - fly.vy * drag_) * dt; fly.x += fly.vx * dt; fly.y += fly.vy * dt; fly.size += ((spot ? small : 1) - fly.size) * dt * (spot ? 1.3 : .8);
+    fly.flap += dt * (down ? 1.1 : 3.4 + min(7, hypot(fly.vx, fly.vy) * .09) + max(0, -fly.vy) * .08); const beat = down ? .3 + .26 * (.5 + .5 * cos(fly.flap)) : .66 + .34 * cos(fly.flap); fly.open += (beat - fly.open) * min(1, dt * (down ? 5 : 30));
   }
 
   // ---- a picture ----
@@ -76,9 +89,10 @@
 
   // ---- hands ----
   const here = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.x) / cell, (e.clientY - r.y) / cell]; };
-  fit(); cx = still ? rest : -34; fly.x = still ? W * .78 : W * 1.04; fly.y = still ? H * .3 : H * .2; if (still) { flow(420, 1); for (let i = 0; i < orbits.length; i++) orbits[i] *= .3; paint(60); } new ResizeObserver(() => { const was = W; fit(); if (was !== W && t > 5) { cx = rest; for (const f of flowers) f.born = t - 9; } if (still) { cx = rest; paint(60); } }).observe(box); addEventListener('light', () => still && paint(60));
+  fit(); cx = still ? rest : -34; fly.x = still ? W * .78 : W * 1.04; fly.y = still ? H * .3 : slim ? room[1].low + 24 : H * .2; if (still) { flow(420, 1); for (let i = 0; i < orbits.length; i++) orbits[i] *= .3; paint(60); } new ResizeObserver(() => { const was = W; fit(); if (was !== W && t > 5) { cx = rest; for (const f of flowers) f.born = t - 9; } if (still) { cx = rest; paint(60); } }).observe(box); addEventListener('light', () => still && paint(60));
   const top = document.querySelector('.top'); top.addEventListener('click', e => {
-    if (e.target.closest('a') || String(getSelection())) return; const [x, y] = here(e), h = line(x) - y; if (abs(x - cx) < 26 && h > 0 && h < 62) return dispatchEvent(new CustomEvent('molly', { detail: [e.clientX, e.clientY] })); if (h < 14 || y < room[2].low + 8) return; const i = planted.length + 40 + (t * 10 | 0), kind = M.flower.kinds[floorOf(chance(i, 2) * 6)]; planted.push({ x, back: false, kind, size: (slim ? 20 : 28) + 14 * chance(i, 3), h: h, colour: COLOURS[kind][i & 1], yaw: chance(i, 5) * 1.2 - .6, push: 0, born: still ? 0 : t, tilt: .6 }); if (planted.length > 30) planted.shift(); if (still) paint(60);
+    if (e.target.closest('a') || String(getSelection())) return; const [x, y] = here(e), h = line(x) - y; if (abs(x - cx) < 26 && h > 0 && h < 62) return dispatchEvent(new CustomEvent('molly', { detail: [e.clientX, e.clientY] })); if (h < 14 || y < room[2].low + 8 || planted.length >= 7 || t - sown < .9 && !still || planted.some(f => abs(f.x - x) < (slim ? 14 : 20))) return; sown = t; const i = planted.length      // a few, never one on top of another
+      + 40 + (t * 10 | 0), kind = M.flower.kinds[floorOf(chance(i, 2) * 6)]; planted.push({ x, back: false, kind, size: (slim ? 20 : 28) + 14 * chance(i, 3), h: h, colour: COLOURS[kind][i & 1], yaw: chance(i, 5) * 1.2 - .6, push: 0, born: still ? 0 : t, tilt: .6 }); if (still) paint(60);
   });
   if (still) return; addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const p = here(e), over = abs(p[0] - cx) < 26 && line(p[0]) - p[1] > 0 && line(p[0]) - p[1] < 62; hand = p[1] < H + 20 ? p : null; if (over !== (top.style.cursor === 'pointer')) top.style.cursor = over ? 'pointer' : ''; }); document.addEventListener('pointerleave', () => { hand = null; });
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && !raf) { last = performance.now(); raf = requestAnimationFrame(live); } }).observe(box);

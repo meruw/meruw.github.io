@@ -8,29 +8,33 @@
   <script>
     // before the first paint: the light that was chosen, and the water the page comes out of
     try { const t = localStorage.getItem('light'); if (t) document.documentElement.dataset.theme = t; } catch {}
+    try { const s = JSON.parse(sessionStorage.getItem('sea')); sessionStorage.removeItem('sea'); if (s && s.w === innerWidth && s.h === innerHeight) { window.SEA = s; document.documentElement.style.background = `url(${s.url}) 0 0 / ${s.dw}px ${s.dh}px no-repeat`; } } catch {}      // the picture of the water the visitor comes from
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { document.documentElement.classList.add('typing'); setTimeout(() => document.documentElement.classList.remove('typing'), 4500); }
     window.MERUW = { ring: true, theme: { inks: ['#567eb0', '#88a5cf', '#dfe6f7', '#d3bde6'] } };
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
-  <link rel="stylesheet" href="/style.css?v=6">
-  <script src="/ident/light.js?v=7" defer></script>
+  <link rel="stylesheet" href="/style.css?v=8">
+  <script src="/ident/light.js?v=10" defer></script>
   <script src="/ident/ripple.js?v=7" defer></script>
-  <script src="/ident/pond.js?v=7" defer></script>
+  <script src="/ident/pond.js?v=10" defer></script>
   <script src="/ident/voxel.js?v=33" defer></script>
-  <script src="/ident/meadow.js?v=33" defer></script>
-  <script src="/ident/molly.js?v=33" defer></script>
-  <script src="/ident/about.js?v=7" defer></script>
-  <script src="/ident/dither.js?v=7" defer></script>
+  <script src="/ident/meadow.js?v=36" defer></script>
+  <script src="/ident/print.js?v=35" defer></script>
+  <script src="/ident/molly.js?v=35" defer></script>
+  <script src="/ident/marks.js?v=1" defer></script>
+  <script src="/ident/about.js?v=11" defer></script>
+  <script src="/ident/dither.js?v=9" defer></script>
   <style>
     /* Large words on paper, a butterfly in ink, and a pond at the foot. */
-    html { --veil: #19354d; --c0: #19354d; --side: clamp(1.25rem, 6vw, 6rem); } html.typing { background: #19354d; } html.typing body { background: none; } html.typing .page { visibility: hidden; }
+    html { --veil: #19354d; --c0: #19354d; --side: clamp(1.25rem, 6vw, 6rem); } html { image-rendering: pixelated; } html.typing { background: var(--paper); } html.typing body { background: none; } html.typing .page { visibility: hidden; }
     body { overflow-x: hidden; } .page { max-width: 84rem; margin: 0 auto; padding: 1.6rem var(--side) 0; position: relative; }
     .page header.site { border: 0; padding: 0; margin: 0; align-items: center; font-size: .92rem; letter-spacing: 0; position: relative; z-index: 2; } .page header.site nav a { color: var(--ink-2); } .page header.site nav a:hover { color: var(--link); }
     .mark { line-height: 0; } .mark { color: var(--ink); } .mark svg { width: 39px; height: 30px; }
     .top { padding: clamp(4.5rem, 14vh, 8.5rem) 0 clamp(9rem, 23vh, 13.5rem); position: relative; }
     .top h1 { font: 400 clamp(3rem, 7.6vw, 7.1rem)/.98 var(--serif); letter-spacing: -.045em; margin: 0; max-width: 8.6em; text-wrap: balance; position: relative; z-index: 1; }
+    .word { display: inline-block; transition: transform .9s cubic-bezier(.3, 1.7, .5, 1); transform-origin: 50% 100%; } .word.held { transform: translateY(.035em) scaleY(.985); }
     .who { font: 400 1.05rem/1.6 var(--sans); color: var(--ink-2); max-width: 25em; margin: 2.2rem 0 0; position: relative; z-index: 1; }
     .meadow { position: absolute; left: calc(50% - 50vw); width: 100vw; top: calc(var(--up) * -1); bottom: 0; --up: 4.2rem; overflow: hidden; } .meadow canvas { display: block; image-rendering: pixelated; }
     .page h2 { font: 400 1.95rem/1.15 var(--serif); letter-spacing: -.025em; margin: 0; } .page section p { font: 400 1.02rem/1.68 var(--sans); color: var(--ink-2); margin: 0; text-wrap: pretty; }
@@ -38,10 +42,11 @@
     .lead { margin-top: clamp(4rem, 11vh, 7rem); display: grid; grid-template-columns: 5fr 7fr; gap: 0 3rem; align-items: start; } .page .lead h2 { font-size: clamp(2.3rem, 4.2vw, 3.7rem); line-height: 1; letter-spacing: -.04em; } .page .lead p { font: 400 clamp(1.2rem, 1.75vw, 1.5rem)/1.5 var(--serif); color: var(--ink); max-width: 29em; } .page .lead p + p { margin-top: 1.1em; color: var(--ink-2); }
     .things { display: grid; grid-template-columns: repeat(12, 1fr); gap: clamp(3rem, 8vh, 5.5rem) 0; margin-top: clamp(5rem, 14vh, 8.5rem); } .things section { grid-column: 1 / span 5; } .things section:nth-child(even) { grid-column: 7 / span 5; margin-top: 4.5rem; margin-bottom: -4.5rem; } .things h2 + p { margin-top: .75rem; }
     .egg { inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--paper); overflow: hidden; } .egg[open] { display: grid; place-items: center; } .egg:focus { outline: 0; } .egg::backdrop { background: none; } .egg div { width: min(94vw, 62rem, 150dvh); aspect-ratio: 262 / 150; } .egg canvas { display: block; image-rendering: pixelated; }
+    .mark-at { display: inline-block; margin-left: .55em; line-height: 0; color: var(--muted); } .mark-at canvas { display: block; image-rendering: pixelated; } .page .lead .mark-at { margin-left: .4em; }
     .work { font: 400 1.02rem/1.68 var(--sans); color: var(--muted); margin: clamp(8rem, 20vh, 11rem) 0 0; }
-    .foot { position: relative; margin-top: 1rem; } .foot nav { max-width: 84rem; margin: 0 auto; padding: 0 var(--side); display: flex; gap: .4rem 1rem; flex-wrap: wrap; font: .84rem/1.6 var(--sans); position: absolute; inset: auto 0 1.1rem; z-index: 1; pointer-events: none; }
-    .foot nav > * { background: var(--paper); color: var(--ink); padding: .22rem .6rem; text-decoration: none; pointer-events: auto; } .foot nav span { margin-right: auto; color: var(--ink-2); } .foot nav a:hover { color: var(--link); }
-    .pond { height: clamp(24rem, 66vh, 38rem); position: relative; overflow: hidden; touch-action: pan-y; } .pond canvas { position: absolute; left: 0; top: 0; display: block; } .pond.dry { height: 9rem; background: linear-gradient(transparent, #567eb0 60%, #234c71); }
+    .foot { position: relative; margin-top: 1rem; } .foot nav { max-width: 84rem; margin: 0 auto; padding: 0 var(--side); display: flex; gap: .4rem 1.6rem; flex-wrap: wrap; font: .92rem/1.6 var(--sans); position: absolute; inset: auto 0 1.6rem; z-index: 1; pointer-events: none; }
+    .foot nav > * { color: #eef1fa; text-decoration: none; pointer-events: auto; } .foot nav span { margin-right: auto; opacity: .7; } .foot nav a:hover, .foot nav a:focus-visible { text-decoration: underline 1px; text-underline-offset: .3em; }
+    .pond { height: clamp(24rem, 66vh, 38rem); position: relative; overflow: hidden; touch-action: pan-y; } .pond canvas { position: absolute; left: 0; top: 0; display: block; } .pond.dry { height: 9rem; background: linear-gradient(transparent, #234c71 45%, #12222f 75%); }
     .pond canvas, .sea { image-rendering: pixelated; } .sea { position: fixed; left: 0; top: 0; z-index: 9998; }
     ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
     @media (max-width: 47rem) {
@@ -69,7 +74,7 @@
       </div>
 
       <section class="lead">
-        <h2>Applied AI</h2>
+        <h2>Applied AI<span class="mark-at" data-mark="thread" data-cell="3"></span></h2>
         <div>
           <p>What interests me most right now is putting AI to work on real problems: finding the part that a model does well, measuring what it costs and how often it fails, and leaving the rest to plain code.</p>
           <p>I have built <a href="/blog/all-claude-forecasting-bot/">a forecasting bot</a> that runs on Claude alone within a fixed budget, and a prototype at work that explains figures but never calculates them. If you have a problem like that, <a href="mailto:hello@meruw.dev">write to me</a>.</p>
@@ -77,13 +82,12 @@
       </section>
 
       <div class="things">
-        <section><h2>The cloud</h2><p>I like building on it because something small can grow without being rebuilt. flowers4u runs on AWS and Cloudflare without a server to look after, and at work I use Azure.</p></section>
-        <section><h2>Music</h2><p><a href="https://oniria.meruw.dev/">Oniria</a> turns any song into a level that follows its beat and its melody; osu! and Taiko no Tatsujin are how I wanted it to feel. For <a href="https://chaos.meruw.dev/">Butterfly Effect</a> I had “Dearly Beloved”, from Kingdom Hearts, in mind: a piano that begins to improvise when the simulated atmospheres drift apart.</p></section>
-        <section><h2>Video games</h2><p>I like playing them and making them. Charlotte was a platform game I made on my own at university; <a href="https://www.roblox.com/games/139259522322949">Eggs on Rails</a> is a cooperative one I make with a partner. In my university years I also had a YouTube channel about Roblox, and some of its videos passed 150,000 views.</p></section>
-        <section><h2>Art</h2><p><a href="https://flowers.meruw.dev/">flowers4u</a> is the project I care about most: a garden to send to somebody with a song inside, where the flowers seen from above are the code that opens it. The places on my <a href="/">home page</a> and the water below are painted with code too.</p></section>
-        <section><h2>Cats</h2><p>There is one on my home page and another one walking through Oniria, and my animation channel is called CATsoup.</p></section>
-        <section><h2>Perfume</h2><p>A hobby I picked up in 2025, and the only one here that has nothing to do with a screen.</p></section>
-        <section><h2>How I work</h2><p>I do not like leaving things half done. I go back to a detail until it stops bothering me, and that is usually where most of the time goes.</p></section>
+        <section><h2>Serverless<span class="mark-at" data-mark="cloud"></span></h2><p>I like building in the cloud because something small can grow without being rebuilt. flowers4u runs on AWS and Cloudflare without a server to look after, and at work I use Azure.</p></section>
+        <section><h2>Music<span class="mark-at" data-mark="notes"></span></h2><p><a href="https://oniria.meruw.dev/">Oniria</a> turns any song into a level that follows its beat and its melody; osu! and Taiko no Tatsujin are how I wanted it to feel. For <a href="https://chaos.meruw.dev/">Butterfly Effect</a> I had “Dearly Beloved”, from Kingdom Hearts, in mind: a piano that begins to improvise when the simulated atmospheres drift apart.</p></section>
+        <section><h2>Video games<span class="mark-at" data-mark="pad"></span></h2><p>I like playing them and making them. Charlotte was a platform game I made on my own at university; <a href="https://www.roblox.com/games/139259522322949">Eggs on Rails</a> is a cooperative one I make with a partner. In my university years I also had a YouTube channel about Roblox, and some of its videos passed 150,000 views.</p></section>
+        <section><h2>Art<span class="mark-at" data-mark="brush"></span></h2><p><a href="https://flowers.meruw.dev/">flowers4u</a> is the project I care about most: a garden to send to somebody with a song inside, where the flowers seen from above are the code that opens it. The places on my <a href="/">home page</a> and the water below are painted with code too.</p></section>
+        <section><h2>Cats<span class="mark-at" data-mark="cat"></span></h2><p>There is one on my home page and another one walking through Oniria, and my animation channel is called CATsoup.</p></section>
+        <section><h2>Fragrances<span class="mark-at" data-mark="bottle"></span></h2><p>A hobby I picked up in 2025, and the only one here that has nothing to do with a screen.</p></section>
       </div>
 
       <p class="work">I work as a software engineer at FastBank, today mostly full-stack. The details are in my <a href="/cv/">CV</a>.</p>

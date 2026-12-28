@@ -4,14 +4,14 @@
  * top. It is painted in a few inks, dot by dot, with a grain of blue noise, so it can thin out into the paper. It opens
  * the about page (about.js lets a ring open it) and stays at its foot, where it grows from below when it comes in sight.
  *
- * MERUW.pond(canvas) answers with { ready, size, draw, touch, stop }. Every dot is a whole number of screen pixels.
+ * MERUW.pond(canvas) answers with { ready, dead, size, deepen, open, touch, draw }. Every dot is a whole number of screen pixels.
  */
 (function () {
   'use strict';
   const { min, max, abs, hypot, sin, cos, round, floor, PI } = Math, clamp = (v, a, b) => max(a, min(b, v)), UNIT = 430, PETALS = 44, RINGS = 8;
   const DAY = ['#12222f', '#19354d', '#234c71', '#33659a', '#567eb0', '#88a5cf', '#bfcde8', '#eef1fa'], NIGHT = ['#04090f', '#07131f', '#0b1f33', '#11304e', '#1d4670', '#38669b', '#7596c8', '#cbd8f3'];
   const SHADER = `precision highp float;
-    uniform vec2 size; uniform float T, dot_, grow, whole, night; uniform sampler2D grain; uniform vec3 day[8], dusk[8]; uniform vec4 ring[${RINGS}];
+    uniform vec2 size; uniform float T, dot_, grow, whole, night, deep; uniform vec3 gate; uniform sampler2D grain; uniform vec3 day[8], dusk[8]; uniform vec4 ring[${RINGS}];
     float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
     float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + 1.), f.x), f.y); }
     float fbm(vec2 p) { float s = 0., a = .5; for (int i = 0; i < 4; i++) { s += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= .5; } return s; }
@@ -25,8 +25,10 @@
     }
     void main() {
       vec2 g = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y), p = (g - .5) * dot_, f = p / (size * dot_); float up = 1. - f.y, bn = texture2D(grain, (floor(g) + .5) / 64.).r;
-      // the rings, as slopes that bend what is mirrored and catch the light on one side
       vec2 slope = vec2(0.); float crest = 0.;
+      // while it opens there is only water inside a circle, and its edge is the first and highest of the rings
+      if (gate.z >= 0.) { vec2 w = p - gate.xy; float an = atan(w.y, w.x), e = gate.z - length(w) - .016 * sin(an * 5. + gate.z * 3.) - .01 * sin(an * 9. - gate.z * 5.); if (smoothstep(-.01, .16, e) <= bn * .98 + .01) { gl_FragColor = vec4(0.); return; } slope += w / (length(w) + .001) * cos(e * 46.) * exp(-e * 4.) * .9; crest += exp(-pow((e - .07) / .05, 2.)) * .9 + pow(max(sin(e * 46. - 1.), 0.), 5.) * exp(-e * 4.5) * .6; }
+      // the rings, as slopes that bend what is mirrored and catch the light on one side
       for (int i = 0; i < ${RINGS}; i++) {
         vec4 r = ring[i]; if (r.w <= 0.) continue; vec2 v = p - r.xy; v.y *= 1.35; float d = length(v) + .0001, front = r.z * .34, e = d - front; if (e > .2) continue; vec2 n = v / d;
         float pack = r.w * exp(-e * e * (e > 0. ? 190. : 9.)) * smoothstep(0., .12, d) / (1. + front * .8), an = atan(n.y, n.x), wave = e * 82. + sin(an * 3. + r.x * 9.) * .8 + sin(an * 7. + e * 20.) * .3, side_ = smoothstep(.22, .75, noise(vec2(an * 1.3 + r.x * 4., 2.) + 5.)); slope += n * cos(wave) * pack * (.35 + .8 * side_); crest += pow(max(sin(wave), 0.), 7.) * pack * side_ * smoothstep(.3, .7, noise(vec2(an * 6. + e * 14., e * 22. + r.y * 5.))) * 1.5;
@@ -35,7 +37,7 @@
       float fine = mix(16., 40., up); vec2 a = vec2(sin(p.y * fine + 2.6 * noise(p * 5. + T * .22) + T * .7), cos(p.y * fine * .6 + p.x * 5. - T * .5)); slope += a * mix(.1, .3, up) * (.4 + .9 * noise(p * vec2(1.4, 2.2) + T * .05));
       vec2 q = p + slope * vec2(.034, .02) + vec2(T * .004, 0.);
       float v = mirrored(q, clamp(up + slope.y * .03, 0., 1.), f.x);
-      v += slope.y * .055 - slope.x * .02 + (noise(vec2(p.x * 9., p.y * 64.) + a) - .5) * .11 * (.4 + up) + crest * .62;      // the grain of the surface, drawn out sideways
+      v += slope.y * .055 - slope.x * .02 + (noise(vec2(p.x * 9., p.y * 64.) + a) - .5) * .11 * (.4 + up) + crest * .62 - .95 * smoothstep(deep, deep * .25, p.y < size.y * dot_ ? size.y * dot_ - p.y : 0.) * step(.001, deep);      // the grain of the surface, drawn out sideways
       // it comes up from below, dark inks first; the light ones stay paper for a moment, and it thins out towards the top
       float hill = .1 * sin(p.x * 2.3 + 1.) + .16 * (fbm(vec2(p.x * 1.5, 4.)) - .5) + .05 * sin(p.x * 6.1), high = grow * 1.5 - .42, late = smoothstep(.45, .85, v) * .3 + .1 * noise(p * 6.), there = smoothstep(.0, .42, high + hill * (1.2 - grow * .4) - up * mix(1., .98, grow) - late * (1. - smoothstep(.75, 1., grow))), top = smoothstep(1.02, .5, up + hill * .8);
       float ink = mix(min(there, top) , 1., whole); if (ink <= bn * .995 + .002 && ink < .999) { gl_FragColor = vec4(0.); return; }
@@ -58,12 +60,12 @@
 
   window.MERUW = window.MERUW || {}; window.MERUW.pond = cv => {
     const gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true }); if (!gl) return null;
-    const late = gl.getExtension('KHR_parallel_shader_compile'), at = {}, hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); let up = false, dead = false, W = 1, H = 1, dot = 2, wide = 1, tall = 1, full = false, was = 0;
+    const late = gl.getExtension('KHR_parallel_shader_compile'), at = {}, hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); let up = false, dead = false, W = 1, H = 1, dot = 2, wide = 1, tall = 1, full = false, was = 0, deep = 0, gate = null;
     const build = (v, f) => { const q = gl.createProgram(); for (const [kind, text] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const s = gl.createShader(kind); gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(q, s); } gl.bindAttribLocation(q, 0, 'a'); gl.linkProgram(q); return q; };
     const water = build('attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }', SHADER), bloom = build(PETAL, BLOOM), on = {}, sheet = gl.createBuffer(), points = gl.createBuffer(), all = [water, bloom];
     function ready() {
       if (up || dead) return up; if (late && !all.every(q => gl.getProgramParameter(q, late.COMPLETION_STATUS_KHR))) return false; if (!all.every(q => gl.getProgramParameter(q, gl.LINK_STATUS))) { dead = true; return false; }
-      for (const [q, into, names] of [[water, at, ['size', 'T', 'dot_', 'grow', 'whole', 'night', 'grain', 'day', 'dusk', 'ring']], [bloom, on, ['size', 'dot_', 'night', 'shade', 'grain', 'dark']]]) for (const n of names) into[n] = gl.getUniformLocation(q, n);
+      for (const [q, into, names] of [[water, at, ['size', 'T', 'dot_', 'grow', 'whole', 'night', 'deep', 'gate', 'grain', 'day', 'dusk', 'ring']], [bloom, on, ['size', 'dot_', 'night', 'shade', 'grain', 'dark']]]) for (const n of names) into[n] = gl.getUniformLocation(q, n);
       gl.bindBuffer(gl.ARRAY_BUFFER, sheet); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0);
       gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 64, 64, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, window.MERUW.grain); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
       gl.useProgram(water); gl.uniform3fv(at.day, DAY.flatMap(hex)); gl.uniform3fv(at.dusk, NIGHT.flatMap(hex)); return up = true;
@@ -72,23 +74,27 @@
     const list = [], rings = [], flat = new Float32Array(PETALS * 4), flatRings = new Float32Array(RINGS * 4); let seed = 11; const chance = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     function scatter() {
       list.length = 0; seed = 11; const many = min(PETALS, round(8 + wide * tall * 7.5)), top = full ? .04 : .42;
-      for (let i = 0; i < many; i++) { let x, y, tries = 0; do { x = chance() * wide; y = (top + (.97 - top) * chance()) * tall; } while (tries++ < 14 && list.some(o => hypot(o.x - x, o.y - y) < .13)); const bloom = i % 7 < 2, near = .8 + .45 * y / tall; list.push({ x, y, a: chance() * 6.28, s: (bloom ? .042 + .018 * chance() : .014 + .009 * chance()) * near * (bloom ? 1 : -1), dx: 0, dy: 0, vx: 0, vy: 0, w: (chance() - .5) * .1, born: .35 + .55 * chance() }); if (bloom && chance() < .4 && list.length < many) { const o = list[list.length - 1]; i++; list.push({ ...o, x: o.x + .05 * near, y: o.y + .05 * near, a: o.a + .9, s: o.s * .92, w: -o.w }); } }
+      for (let i = 0; i < many; i++) { let x, y, tries = 0; do { x = chance() * wide; y = (top + (.97 - (full ? 0 : deep * 1.15) / tall - top) * chance()) * tall; } while (tries++ < 14 && list.some(o => hypot(o.x - x, o.y - y) < .13)); const bloom = i % 7 < 2, near = .8 + .45 * y / tall; list.push({ x, y, a: chance() * 6.28, s: (bloom ? .042 + .018 * chance() : .014 + .009 * chance()) * near * (bloom ? 1 : -1), dx: 0, dy: 0, vx: 0, vy: 0, w: (chance() - .5) * .1, born: .35 + .55 * chance() }); if (bloom && chance() < .4 && list.length < many) { const o = list[list.length - 1]; i++; list.push({ ...o, x: o.x + .05 * near, y: o.y + .05 * near, a: o.a + .9, s: o.s * .92, w: -o.w }); } }
     }
     const pond = {
       get ready() { return ready(); }, get dead() { return dead || gl.isContextLost(); },
       // w and h in page pixels; whole: all water, without the edge
       size(w, h, whole) { const k = devicePixelRatio || 1, c = max(1, round(2 * k)); dot = c / k; W = Math.ceil(w / dot); H = Math.ceil(h / dot); full = whole; wide = w / UNIT; tall = h / UNIT; cv.width = W; cv.height = H; cv.style.width = W * dot + 'px'; cv.style.height = H * dot + 'px'; gl.viewport(0, 0, W, H); scatter(); rings.length = 0; },
-      touch(x, y, force = 1) { rings.unshift({ x: x / UNIT, y: y / UNIT, t: 0, f: force }); if (rings.length > RINGS) rings.length = RINGS; },
+      // how high the dark water at the bottom is, where the words of the page lie
+      deepen(h) { deep = h / UNIT; },
+      // only a circle of it, in page pixels; without a circle, all of it
+      open(x, y, r) { gate = x === undefined ? null : [x / UNIT, y / UNIT, r / UNIT]; },
+      touch(x, y, force = 1, age = 0) { rings.unshift({ x: x / UNIT, y: y / UNIT, t: age, f: force }); if (rings.length > RINGS) rings.length = RINGS; },
       // t: seconds; grow: 0 bare paper, 1 all of it; night: 0 or 1, or on the way
       draw(t, grow, night) {
         if (!ready() || gl.isContextLost()) return false; const dt = clamp(t - was, 0, .05); was = t;
         for (const r of rings) r.t += dt; for (let i = rings.length; i--;) if (rings[i].t > 9) rings.splice(i, 1);
         list.forEach((o, i) => {
           for (const r of rings) { const dx = o.x + o.dx - r.x, dy = (o.y + o.dy - r.y) * 1.35, d = hypot(dx, dy) + 1e-4, e = d - r.t * .34; if (abs(e) < .09) { const k = r.f * (1 - abs(e) / .09) * dt * .55 / (1 + d); o.vx += dx / d * k; o.vy += dy / d * k; o.w += k * (i % 2 ? 1.4 : -1.4); } }
-          const s = abs(o.s), idle = sin(t * .23 + i * 1.7); o.x -= (.0065 + .003 * idle) * dt; o.y += .0024 * cos(t * .19 + i) * dt; o.vx += (-o.dx * .5 - o.vx * 1.1) * dt; o.vy += (-o.dy * .5 - o.vy * 1.1) * dt; o.dx += o.vx * dt; o.dy += o.vy * dt; o.a += (o.w * .5 + .02 * idle) * dt; o.w *= 1 - dt * .25; if (o.x < -.1) o.x = wide + .08; if (o.x > wide + .1) o.x = -.08; o.y = clamp(o.y, full ? 0 : tall * .36, tall * .98);
-          const open = full ? 1 : clamp((grow - o.born) / .14, 0, 1), pop = open * open * (3 - 2 * open) * (1 + .22 * sin(open * PI)); flat.set([o.x + o.dx, o.y + o.dy + sin(t * .9 + i * 2.1) * .0016, o.a, o.s * pop], i * 4);
+          const s = abs(o.s), idle = sin(t * .23 + i * 1.7); o.x -= (.0065 + .003 * idle) * dt; o.y += .0024 * cos(t * .19 + i) * dt; o.vx += (-o.dx * .5 - o.vx * 1.1) * dt; o.vy += (-o.dy * .5 - o.vy * 1.1) * dt; o.dx += o.vx * dt; o.dy += o.vy * dt; o.a += (o.w * .5 + .02 * idle) * dt; o.w *= 1 - dt * .25; if (o.x < -.1) o.x = wide + .08; if (o.x > wide + .1) o.x = -.08; o.y = clamp(o.y, full ? 0 : tall * .36, tall * .98 - deep * 1.1);
+          const open = (full ? 1 : clamp((grow - o.born) / .14, 0, 1)) * (gate ? clamp((gate[2] - hypot(o.x - gate[0], o.y - gate[1]) - .06) / .12, 0, 1) : 1), pop = open * open * (3 - 2 * open) * (1 + .22 * sin(open * PI)); flat.set([o.x + o.dx, o.y + o.dy + sin(t * .9 + i * 2.1) * .0016, o.a, o.s * pop], i * 4);
         }); flat.fill(0, list.length * 4); flatRings.fill(0); rings.forEach((r, i) => flatRings.set([r.x, r.y, r.t, r.f * clamp(1 - r.t / 9, 0, 1) * min(1, r.t * 5)], i * 4));
-        gl.useProgram(water); gl.bindBuffer(gl.ARRAY_BUFFER, sheet); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.uniform2f(at.size, W, H); gl.uniform1f(at.dot_, dot / UNIT); gl.uniform1f(at.T, t); gl.uniform1f(at.grow, grow); gl.uniform1f(at.whole, full ? 1 : 0); gl.uniform1f(at.night, night); gl.uniform4fv(at.ring, flatRings); gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.useProgram(water); gl.bindBuffer(gl.ARRAY_BUFFER, sheet); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.uniform2f(at.size, W, H); gl.uniform1f(at.dot_, dot / UNIT); gl.uniform1f(at.T, t); gl.uniform1f(at.grow, grow); gl.uniform1f(at.whole, full ? 1 : 0); gl.uniform1f(at.night, night); gl.uniform1f(at.deep, deep); gl.uniform3fv(at.gate, gate || [0, 0, -1]); gl.uniform4fv(at.ring, flatRings); gl.drawArrays(gl.TRIANGLES, 0, 3);
         gl.useProgram(bloom); gl.bindBuffer(gl.ARRAY_BUFFER, points); gl.bufferData(gl.ARRAY_BUFFER, flat, gl.DYNAMIC_DRAW); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.uniform2f(on.size, W, H); gl.uniform1f(on.dot_, dot / UNIT); gl.uniform1f(on.night, night); gl.uniform3fv(on.dark, hex((night > .5 ? NIGHT : DAY)[0])); for (const k of [1, 0]) { if (k) { gl.enable(gl.BLEND); gl.blendFunc(gl.DST_ALPHA, gl.ONE_MINUS_DST_ALPHA); } else gl.disable(gl.BLEND); gl.uniform1f(on.shade, k); gl.drawArrays(gl.POINTS, 0, list.length); } return true;      // the shade falls only where there is water
       }
     };
