@@ -24,6 +24,12 @@
     foot.addEventListener('pointermove', e => { const [x, y] = here(e); if (hand && Math.hypot(x - hand[0], y - hand[1]) < 46) return; hand = [x, y]; if (grown > .6 && y > foot.clientHeight * .3) pond.touch(x, y, .4); }); foot.addEventListener('pointerdown', e => { if (!e.target.closest('a')) pond.touch(...here(e), 1.25); });
   }
 
+  // ---- the address ----
+  // Opening a mail program is a surprise for whoever has none: a click takes the address along instead.
+  const mine = document.querySelector('.mine'), copy = document.querySelector('.copy'); let told = 0;
+  async function take(e) { if (!navigator.clipboard || e.ctrlKey || e.metaKey) return; e.preventDefault(); try { await navigator.clipboard.writeText('hello@meruw.dev'); } catch { return void (location.href = mine.href); } copy.textContent = 'Copied'; clearTimeout(told); told = setTimeout(() => { copy.textContent = 'Copy it'; }, 2600); }
+  copy.setAttribute('aria-live', 'polite'); for (const q of [mine, copy]) q.addEventListener('click', take);
+
   // ---- the way in ----
   // From the home page the water is already there: its picture is behind this page (see the head of it, and dither.js), and
   // the ring opens it at once. For whoever comes straight here the pond opens first, in a circle, out of the bare paper.

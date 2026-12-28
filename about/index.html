@@ -39,7 +39,7 @@
   <script src="/ident/print.js?v=35" defer></script>
   <script src="/ident/molly.js?v=35" defer></script>
   <script src="/ident/marks.js?v=3" defer></script>
-  <script src="/ident/about.js?v=12" defer></script>
+  <script src="/ident/about.js?v=13" defer></script>
   <script src="/ident/dither.js?v=9" defer></script>
   <style>
     /* Large words on paper, a butterfly in ink, and a pond at the foot. */
@@ -56,11 +56,12 @@
     .page main a { color: var(--ink); text-decoration: underline var(--rule) 1px; text-underline-offset: .26em; transition: color .2s; } .page main a:hover { color: var(--link); text-decoration-color: currentColor; }
     .lead { margin-top: clamp(4rem, 11vh, 7rem); display: grid; grid-template-columns: 5fr 7fr; gap: 0 3rem; align-items: start; } .page .lead h2 { font-size: clamp(2.3rem, 4.2vw, 3.7rem); line-height: 1; letter-spacing: -.04em; } .page .lead p { font: 400 clamp(1.2rem, 1.75vw, 1.5rem)/1.5 var(--serif); color: var(--ink); max-width: 29em; } .page .lead p + p { margin-top: 1.1em; color: var(--ink-2); }
     .things { display: grid; grid-template-columns: repeat(12, 1fr); gap: clamp(3rem, 8vh, 5.5rem) 0; margin-top: clamp(5rem, 14vh, 8.5rem); } .things section { grid-column: 1 / span 5; } .things section:nth-child(even) { grid-column: 7 / span 5; margin-top: 4.5rem; margin-bottom: -4.5rem; } .things h2 + p { margin-top: .75rem; }
+    .copy { appearance: none; border: 0; background: none; padding: 0; font: inherit; color: var(--ink); cursor: pointer; text-decoration: underline var(--rule) 1px; text-underline-offset: .26em; transition: color .2s; } .copy:hover { color: var(--link); text-decoration-color: currentColor; } .copy:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
     .egg { inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--paper); overflow: hidden; } .egg[open] { display: grid; place-items: center; } .egg:focus { outline: 0; } .egg::backdrop { background: none; } .egg div { width: min(94vw, 62rem, 150dvh); aspect-ratio: 262 / 150; } .egg canvas { display: block; image-rendering: pixelated; }
     .mark-at { display: inline-block; margin-left: .55em; line-height: 0; color: var(--muted); } .mark-at canvas { display: block; image-rendering: pixelated; } .page .lead .mark-at { margin-left: .4em; }
     .foot nav { max-width: 84rem; margin: clamp(8rem, 21vh, 12rem) auto 0; padding: 0 var(--side); display: grid; grid-template-columns: repeat(12, 1fr); gap: 3rem 0; font: 1rem/1.5 var(--sans); } .foot nav div { grid-column: span 3; } .foot nav .write { grid-column: span 6; } .foot nav div > p:first-child { margin: 0 0 1rem; color: var(--muted); font-size: .92rem; }
     .foot nav a { color: var(--ink); text-decoration: none; transition: color .2s; } .foot nav a:hover, .foot nav a:focus-visible { color: var(--link); } .foot nav div:not(.write) > a { display: flex; align-items: center; gap: .85rem; width: fit-content; padding: .34rem 0; } .mark-in { width: 22px; display: grid; place-items: center; color: var(--muted); } .mark-in canvas { display: block; image-rendering: pixelated; }
-    .write > a { font: 400 clamp(1.9rem, 3.5vw, 3rem)/1.1 var(--serif); letter-spacing: -.035em; white-space: nowrap; } .foot .write .mark-at { margin-left: .4em; } .foot .work { font: 400 1rem/1.65 var(--sans); color: var(--muted); max-width: 25em; margin: 1.5rem 0 0; text-wrap: pretty; } .foot nav .work a { text-decoration: underline var(--rule) 1px; text-underline-offset: .26em; }
+    .write > a { font: 400 clamp(1.9rem, 3.5vw, 3rem)/1.1 var(--serif); letter-spacing: -.035em; white-space: nowrap; } .foot .write .mark-at { margin-left: .4em; } .foot .work { font: 400 1rem/1.65 var(--sans); color: var(--muted); max-width: 25em; margin: 1.5rem 0 0; text-wrap: pretty; } .foot .how { color: var(--ink-2); font: 400 1rem/1.65 var(--sans); margin: .9rem 0 0; } .foot .how a, .foot nav .work a { text-decoration: underline var(--rule) 1px; text-underline-offset: .26em; }
     .pond { margin-top: 1.5rem; height: clamp(24rem, 66vh, 38rem); position: relative; overflow: hidden; touch-action: pan-y; } .pond canvas { position: absolute; left: 0; top: 0; display: block; } .pond.dry { height: 9rem; background: linear-gradient(transparent, #234c71); }
     .pond canvas, .sea { image-rendering: pixelated; } .sea { position: fixed; left: 0; top: 0; z-index: 9998; }
     ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
@@ -92,7 +93,7 @@
         <h2>Applied AI<span class="mark-at" data-mark="thread" data-cell="3"></span></h2>
         <div>
           <p>What interests me most right now is putting AI to work on real problems: finding the part that a model does well, measuring what it costs and how often it fails, and leaving the rest to plain code.</p>
-          <p>I have built <a href="/blog/all-claude-forecasting-bot/">a forecasting bot</a> that runs on Claude alone within a fixed budget, and a prototype at work that explains figures but never calculates them. If you have a problem like that, <a href="mailto:hello@meruw.dev">write to me</a>.</p>
+          <p>I have built <a href="/blog/all-claude-forecasting-bot/">a forecasting bot</a> that runs on Claude alone within a fixed budget, and a prototype at work that explains figures but never calculates them. If you have a problem like that, <a href="#write">write to me</a>.</p>
         </div>
       </section>
 
@@ -109,9 +110,10 @@
 
   <footer class="foot">
     <nav aria-label="Foot of the page">
-      <div class="write">
+      <div class="write" id="write">
         <p>Write to me</p>
-        <a href="mailto:hello@meruw.dev">hello@meruw.dev<span class="mark-at" data-mark="letter" data-cell="3"></span></a>
+        <a href="mailto:hello@meruw.dev" class="mine">hello@meruw.dev<span class="mark-at" data-mark="letter" data-cell="3"></span></a>
+        <p class="how"><button type="button" class="copy">Copy it</button>, or write from <a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=hello@meruw.dev" target="_blank" rel="noopener">Gmail</a>, <a href="https://outlook.live.com/mail/0/deeplink/compose?to=hello@meruw.dev" target="_blank" rel="noopener">Outlook</a> or <a href="mailto:hello@meruw.dev">your mail app</a>.</p>
         <p class="work">I work as a software engineer at FastBank, today mostly full-stack. The details are in my <a href="/cv/">CV</a>.</p>
       </div>
       <div>
