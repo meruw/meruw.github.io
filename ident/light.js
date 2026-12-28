@@ -27,7 +27,7 @@
 
   // ---- the light ----
   b.className = 'light'; b.type = 'button'; b.append(cv); cv.setAttribute('aria-hidden', 'true'); nav.append(b);
-  function show() { root.dataset.now = now(); goal = now() === 'dark' ? 1 : 0; wake(); b.setAttribute('aria-label', goal ? 'Switch to day' : 'Switch to night'); b.title = b.getAttribute('aria-label'); dispatchEvent(new CustomEvent('light', { detail: now() })); }
+  function show() { root.dataset.now = now(); goal = now() === 'dark' ? 1 : 0; wake(); b.setAttribute('aria-label', goal ? 'Switch to day' : 'Switch to night'); b.title = b.getAttribute('aria-label'); const bar = document.querySelector('meta[name="theme-color"]'); if (bar) bar.content = goal ? '#12131a' : '#ffffff'; dispatchEvent(new CustomEvent('light', { detail: now() })); }
   function turn() { root.dataset.theme = now() === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('light', root.dataset.theme); } catch {} show(); }
   b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') look(true); }); b.addEventListener('pointerleave', () => { if (over) look(false); });
   b.addEventListener('click', () => {

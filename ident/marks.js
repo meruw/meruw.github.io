@@ -65,6 +65,8 @@
     flower: { w: 7, h: 10, long: 1, draw({ put }, t) { put(t === null || t > .55 ? OPEN : t > .28 ? HALF : BUD, 0, 0); } },
     // it rolls to the end of its thread and back
     yarn: { w: 11, h: 8, long: 1.4, draw({ put, dot }, t) { const x = t === null ? 0 : round(sin(min(1, t / 1.3) * 3.14) * 3); for (let i = 0; i < 11; i++) if (i < x + 2 || i > x + 6) dot(i, 7, true); put(x & 1 ? ROLLED : YARN, x, 0); } },
+    // the same ball without its thread, for the page that is not there
+    ball: { w: 14, h: 8, long: 1.6, draw({ put, dot }, t) { const x = t === null ? 0 : round(sin(min(1, t / 1.5) * 3.14) * 6); for (let i = 0; i < x + 2; i++) dot(i, 7, true); put(x & 1 ? ROLLED : YARN, x, 0); } },
     // two beats of the wings
     wings: { w: 9, h: 7, long: 1.1, draw({ put }, t) { put(t !== null && floor(t * 7) % 2 === 0 && t < 1 ? FOLDED : WINGS, 0, 0); } },
     // the picture of now slides over the one of before
@@ -79,6 +81,6 @@
     function draw(t) { const ink = getComputedStyle(span).color, dot = (x, y, rose) => { g.fillStyle = rose ? ROSE : ink; g.fillRect(x, y, 1, 1); }, put = (rows, x, y, rose) => rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] !== '.') dot(x + i, y + j, rose || row[i] === 'o'); }), hole = (x, y) => g.clearRect(x, y, 1, 1), box = (x, y, w, h) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) dot(x + i, y + j); }; g.clearRect(0, 0, mark.w, mark.h); mark.draw({ dot, put, hole, box }, t); }
     function step() { const t = (performance.now() - t0) / 1000, on = t < mark.long; draw(on ? t : null); timer = on ? setTimeout(step, BEAT) : 0; }
     const play = () => { if (still || timer) return; t0 = performance.now(); step(); };
-    draw(null); addEventListener('light', () => { if (!timer) requestAnimationFrame(() => draw(null)); }); const near = span.closest('a, section') || span; near.addEventListener('pointerenter', play); near.addEventListener('focus', play); new IntersectionObserver(([e], me) => { if (e.isIntersecting) { me.disconnect(); setTimeout(play, 350 + (+span.dataset.late || 0)); } }, { threshold: 1, rootMargin: '0px 0px -12% 0px' }).observe(span);
+    draw(null); addEventListener('light', () => { if (!timer) requestAnimationFrame(() => draw(null)); }); const near = span.closest('a, section, main') || span; near.addEventListener('pointerenter', play); near.addEventListener('focus', play); new IntersectionObserver(([e], me) => { if (e.isIntersecting) { me.disconnect(); setTimeout(play, 350 + (+span.dataset.late || 0)); } }, { threshold: 1, rootMargin: '0px 0px -12% 0px' }).observe(span);
   }
 })();
