@@ -1,7 +1,7 @@
-/* meruw.dev: a small mark beside each title of the about page.
+/* meruw.dev: a small mark beside each title of the about page, and beside each link at its foot.
  *
  * They are made like the cat in the header: a few squares in the colour of the text, and one in rose. A mark stands still.
- * It makes one short gesture when it comes in sight and when somebody is over its section, and goes back to where it was.
+ * It makes one short gesture when it comes in sight and when somebody is over its section or its link, and goes back to where it was.
  */
 (function () {
   'use strict';
@@ -11,6 +11,15 @@
   const CAT = ['.#....#', '.##..##', '.######', '.######', '.######', '..####.', '.######', '.######', '########', '########', '########'], TAILS = [[[8, 10], [9, 10], [10, 9], [10, 8], [11, 7]], [[8, 10], [9, 10], [10, 10], [11, 9], [11, 8]], [[8, 10], [9, 10], [10, 10], [11, 10], [12, 9]]];
   const BOTTLE = ['..####..', '..####..', '...##...', '########', '#......#', '#......#', '########', '########', '########', '########'];
   const DOTS = [[0, 1], [1, 6], [2, 3], [3, 7], [4, 0], [5, 5], [6, 2], [7, 4], [8, 5], [9, 3]];
+
+  // the links at the foot
+  const FACE = ['#.......#', '##.....##', '#########', '##.###.##', '##.###.##', '####o####', '.#######.'], SHUT = FACE.map((row, j) => j === 3 ? '#########' : row);
+  const SHEET = ['#####..', '######.', '#######', '#######', '#######', '#######', '#######', '#######', '#######'], LINES = [[3, 1, 3], [5, 1, 5], [7, 1, 4]], PILES = [1, 3, 2, 4, 3];
+  const TREE = ['.#.......', '###......', '.#.....#.', '.#....###', '.#.....#.', '.#....#..', '.#####...', '###......', '.#.......'], WAY = [[1, 7], [1, 6], [3, 6], [5, 6], [6, 5], [7, 4], [7, 3]];
+  const STEM = ['...#...', '.#.#...', '.###.#.', '...###.', '...#...'], OPEN = ['.##.##.', '#######', '.##o##.', '#######', '.##.##.', ...STEM], HALF = ['.......', '..#.#..', '.##o##.', '..#.#..', '.......', ...STEM], BUD = ['.......', '.......', '...o...', '...#...', '...#...', ...STEM];
+  const YARN = ['..####..', '.######.', '###.####', '##.###.#', '#.###.##', '####.###', '.##.###.', '..####..'], ROLLED = ['..####..', '.###.##.', '########', '#.###.##', '##.###.#', '###.####', '.####.#.', '..####..'];
+  const WINGS = ['##.....##', '###...###', '####.####', '.###o###.', '..##.##..', '.###.###.', '.##...##.'], FOLDED = ['.........', '..#...#..', '..##.##..', '...#o#...', '...#.#...', '..##.##..', '..#...#..'];
+  const LETTER = ['###########', '#.#######.#', '##.#####.##', '###.###.###', '####.o.####', '###########', '###########', '###########'], TORN = ['.....#.....', '....#.#....', '...#...#...', '##.......##', '###.....###', '####...####', '#####o#####', '###########', '###########', '###########', '###########'];
 
   // Each one: its width and height in squares, how long its gesture takes, and how it looks at a moment of it (null at rest).
   // `put(picture, x, y)` lays rows of squares down, `dot(x, y)` one of them; the third argument makes it the rose one.
@@ -43,15 +52,33 @@
     // one breath of it
     bottle: { w: 15, h: 10, long: 1.8, draw({ dot, put }, t) {
       put(BOTTLE, 0, 0); if (t === null) return dot(7, 1, true); const far = t * 7; dot(7, 1, true); for (const [x, y, late] of [[9, 1, 0], [10, 0, 1], [11, 2, 2], [12, 1, 3], [13, 0, 4], [14, 2, 5]]) if (far > late && far < late + 4) dot(x, y);
-    } }
+    } },
+    // it blinks
+    face: { w: 9, h: 7, long: 1, draw({ put }, t) { put(t !== null && floor(t * 8) % 4 === 1 ? SHUT : FACE, 0, 0); } },
+    // the days pile up, as in the list of notes
+    piles: { w: 9, h: 7, long: 1.3, draw({ dot }, t) { PILES.forEach((n, x) => { for (let i = 0; i < n; i++) if (t === null || t * 14 > x * 2 + i) dot(x * 2, 6 - i * 2, x === 3 && i === 2); }); } },
+    // it is written, line by line
+    sheet: { w: 7, h: 9, long: 1.4, draw({ put, hole, dot }, t) { put(SHEET, 0, 0); let n = 0; for (const [y, x, w] of LINES) for (let i = 0; i < w; i++) if (t === null || t * 12 > n++) hole(x + i, y); dot(5, 3, true); } },
+    // one leaves the trunk and comes to the end of its branch
+    tree: { w: 9, h: 9, long: 1.1, draw({ put, dot }, t) { put(TREE, 0, 0); dot(...WAY[t === null ? 6 : min(6, floor(t * 8))], true); } },
+    // it opens
+    flower: { w: 7, h: 10, long: 1, draw({ put }, t) { put(t === null || t > .55 ? OPEN : t > .28 ? HALF : BUD, 0, 0); } },
+    // it rolls to the end of its thread and back
+    yarn: { w: 11, h: 8, long: 1.4, draw({ put, dot }, t) { const x = t === null ? 0 : round(sin(min(1, t / 1.3) * 3.14) * 3); for (let i = 0; i < 11; i++) if (i < x + 2 || i > x + 6) dot(i, 7, true); put(x & 1 ? ROLLED : YARN, x, 0); } },
+    // two beats of the wings
+    wings: { w: 9, h: 7, long: 1.1, draw({ put }, t) { put(t !== null && floor(t * 7) % 2 === 0 && t < 1 ? FOLDED : WINGS, 0, 0); } },
+    // the picture of now slides over the one of before
+    before: { w: 10, h: 8, long: 1.3, draw({ box, hole, dot }, t) { const k = t === null ? 0 : round(sin(min(1, t / 1.2) * 3.14) * 3); box(0, 0, 7, 6); for (let y = 1; y < 5; y++) for (let x = 1; x < 6; x++) hole(x, y); for (let y = 1 - k; y < 8 - k; y++) for (let x = 2 - k; x < 10 - k; x++) if (x >= 0 && y >= 0) hole(x, y); box(3 - k, 2 - min(k, 2), 7, 6); dot(8 - k, 3 - min(k, 2), true); } },
+    // it opens for a moment
+    letter: { w: 11, h: 11, long: 1.2, draw({ put }, t) { if (t !== null && t > .15 && t < 1) put(TORN, 0, 0); else put(LETTER, 0, 3); } }
   };
 
   for (const span of document.querySelectorAll('[data-mark]')) {
     const mark = MARKS[span.dataset.mark]; if (!mark) continue; const cv = document.createElement('canvas'), g = cv.getContext('2d'), k = devicePixelRatio || 1, cell = max(1, round((+span.dataset.cell || 2) * k)) / k; let t0 = 0, timer = 0;
     cv.width = mark.w; cv.height = mark.h; cv.style.width = mark.w * cell + 'px'; cv.style.height = mark.h * cell + 'px'; span.setAttribute('aria-hidden', 'true'); span.append(cv);
-    function draw(t) { const ink = getComputedStyle(span).color, dot = (x, y, rose) => { g.fillStyle = rose ? ROSE : ink; g.fillRect(x, y, 1, 1); }, put = (rows, x, y, rose) => rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') dot(x + i, y + j, rose); }); g.clearRect(0, 0, mark.w, mark.h); mark.draw({ dot, put }, t); }
+    function draw(t) { const ink = getComputedStyle(span).color, dot = (x, y, rose) => { g.fillStyle = rose ? ROSE : ink; g.fillRect(x, y, 1, 1); }, put = (rows, x, y, rose) => rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] !== '.') dot(x + i, y + j, rose || row[i] === 'o'); }), hole = (x, y) => g.clearRect(x, y, 1, 1), box = (x, y, w, h) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) dot(x + i, y + j); }; g.clearRect(0, 0, mark.w, mark.h); mark.draw({ dot, put, hole, box }, t); }
     function step() { const t = (performance.now() - t0) / 1000, on = t < mark.long; draw(on ? t : null); timer = on ? setTimeout(step, BEAT) : 0; }
     const play = () => { if (still || timer) return; t0 = performance.now(); step(); };
-    draw(null); addEventListener('light', () => { if (!timer) requestAnimationFrame(() => draw(null)); }); (span.closest('section') || span).addEventListener('pointerenter', play); new IntersectionObserver(([e], me) => { if (e.isIntersecting) { me.disconnect(); setTimeout(play, 350); } }, { threshold: 1, rootMargin: '0px 0px -12% 0px' }).observe(span);
+    draw(null); addEventListener('light', () => { if (!timer) requestAnimationFrame(() => draw(null)); }); const near = span.closest('a, section') || span; near.addEventListener('pointerenter', play); near.addEventListener('focus', play); new IntersectionObserver(([e], me) => { if (e.isIntersecting) { me.disconnect(); setTimeout(play, 350 + (+span.dataset.late || 0)); } }, { threshold: 1, rootMargin: '0px 0px -12% 0px' }).observe(span);
   }
 })();

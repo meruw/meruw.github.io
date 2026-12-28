@@ -23,8 +23,8 @@
   <script src="/ident/meadow.js?v=36" defer></script>
   <script src="/ident/print.js?v=35" defer></script>
   <script src="/ident/molly.js?v=35" defer></script>
-  <script src="/ident/marks.js?v=1" defer></script>
-  <script src="/ident/about.js?v=11" defer></script>
+  <script src="/ident/marks.js?v=2" defer></script>
+  <script src="/ident/about.js?v=12" defer></script>
   <script src="/ident/dither.js?v=9" defer></script>
   <style>
     /* Large words on paper, a butterfly in ink, and a pond at the foot. */
@@ -43,15 +43,15 @@
     .things { display: grid; grid-template-columns: repeat(12, 1fr); gap: clamp(3rem, 8vh, 5.5rem) 0; margin-top: clamp(5rem, 14vh, 8.5rem); } .things section { grid-column: 1 / span 5; } .things section:nth-child(even) { grid-column: 7 / span 5; margin-top: 4.5rem; margin-bottom: -4.5rem; } .things h2 + p { margin-top: .75rem; }
     .egg { inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--paper); overflow: hidden; } .egg[open] { display: grid; place-items: center; } .egg:focus { outline: 0; } .egg::backdrop { background: none; } .egg div { width: min(94vw, 62rem, 150dvh); aspect-ratio: 262 / 150; } .egg canvas { display: block; image-rendering: pixelated; }
     .mark-at { display: inline-block; margin-left: .55em; line-height: 0; color: var(--muted); } .mark-at canvas { display: block; image-rendering: pixelated; } .page .lead .mark-at { margin-left: .4em; }
-    .work { font: 400 1.02rem/1.68 var(--sans); color: var(--muted); margin: clamp(8rem, 20vh, 11rem) 0 0; }
-    .foot { position: relative; margin-top: 1rem; } .foot nav { max-width: 84rem; margin: 0 auto; padding: 0 var(--side); display: flex; gap: .4rem 1.6rem; flex-wrap: wrap; font: .92rem/1.6 var(--sans); position: absolute; inset: auto 0 1.6rem; z-index: 1; pointer-events: none; }
-    .foot nav > * { color: #eef1fa; text-decoration: none; pointer-events: auto; } .foot nav span { margin-right: auto; opacity: .7; } .foot nav a:hover, .foot nav a:focus-visible { text-decoration: underline 1px; text-underline-offset: .3em; }
-    .pond { height: clamp(24rem, 66vh, 38rem); position: relative; overflow: hidden; touch-action: pan-y; } .pond canvas { position: absolute; left: 0; top: 0; display: block; } .pond.dry { height: 9rem; background: linear-gradient(transparent, #234c71 45%, #12222f 75%); }
+    .foot nav { max-width: 84rem; margin: clamp(8rem, 21vh, 12rem) auto 0; padding: 0 var(--side); display: grid; grid-template-columns: repeat(12, 1fr); gap: 3rem 0; font: 1rem/1.5 var(--sans); } .foot nav div { grid-column: span 3; } .foot nav .write { grid-column: span 6; } .foot nav div > p:first-child { margin: 0 0 1rem; color: var(--muted); font-size: .92rem; }
+    .foot nav a { color: var(--ink); text-decoration: none; transition: color .2s; } .foot nav a:hover, .foot nav a:focus-visible { color: var(--link); } .foot nav div:not(.write) > a { display: flex; align-items: center; gap: .85rem; width: fit-content; padding: .34rem 0; } .mark-in { width: 22px; display: grid; place-items: center; color: var(--muted); } .mark-in canvas { display: block; image-rendering: pixelated; }
+    .write > a { font: 400 clamp(1.9rem, 3.5vw, 3rem)/1.1 var(--serif); letter-spacing: -.035em; white-space: nowrap; } .foot .write .mark-at { margin-left: .4em; } .foot .work { font: 400 1rem/1.65 var(--sans); color: var(--muted); max-width: 25em; margin: 1.5rem 0 0; text-wrap: pretty; } .foot nav .work a { text-decoration: underline var(--rule) 1px; text-underline-offset: .26em; }
+    .pond { margin-top: 1.5rem; height: clamp(24rem, 66vh, 38rem); position: relative; overflow: hidden; touch-action: pan-y; } .pond canvas { position: absolute; left: 0; top: 0; display: block; } .pond.dry { height: 9rem; background: linear-gradient(transparent, #234c71); }
     .pond canvas, .sea { image-rendering: pixelated; } .sea { position: fixed; left: 0; top: 0; z-index: 9998; }
     ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
     @media (max-width: 47rem) {
       .top { padding: 3.6rem 0 21.5rem; } .top h1 { font-size: clamp(2.7rem, 13.2vw, 4rem); } .who { margin-top: 1.5rem; }
-      .lead { grid-template-columns: 1fr; gap: 1.1rem; } .things { gap: 2.7rem 0; margin-top: 4.5rem; } .things section, .things section:nth-child(even) { grid-column: 1 / -1; margin: 0; } .work { margin-top: 4rem; }
+      .lead { grid-template-columns: 1fr; gap: 1.1rem; } .things { gap: 2.7rem 0; margin-top: 4.5rem; } .things section, .things section:nth-child(even) { grid-column: 1 / -1; margin: 0; } .foot nav { grid-template-columns: 1fr 1fr; margin-top: 6rem; } .foot nav div { grid-column: auto; } .foot nav .write { grid-column: 1 / -1; }
     }
   </style>
 </head>
@@ -89,14 +89,32 @@
         <section><h2>Cats<span class="mark-at" data-mark="cat"></span></h2><p>There is one on my home page and another one walking through Oniria, and my animation channel is called CATsoup.</p></section>
         <section><h2>Fragrances<span class="mark-at" data-mark="bottle"></span></h2><p>A hobby I picked up in 2025, and the only one here that has nothing to do with a screen.</p></section>
       </div>
-
-      <p class="work">I work as a software engineer at FastBank, today mostly full-stack. The details are in my <a href="/cv/">CV</a>.</p>
     </main>
   </div>
 
   <footer class="foot">
+    <nav aria-label="Foot of the page">
+      <div class="write">
+        <p>Write to me</p>
+        <a href="mailto:hello@meruw.dev">hello@meruw.dev<span class="mark-at" data-mark="letter" data-cell="3"></span></a>
+        <p class="work">I work as a software engineer at FastBank, today mostly full-stack. The details are in my <a href="/cv/">CV</a>.</p>
+      </div>
+      <div>
+        <p>Here</p>
+        <a href="/"><span class="mark-in" data-mark="face" data-late="200"></span>Home</a>
+        <a href="/blog/"><span class="mark-in" data-mark="piles" data-late="310"></span>Notes</a>
+        <a href="/cv/"><span class="mark-in" data-mark="sheet" data-late="420"></span>CV</a>
+        <a href="https://github.com/meruw"><span class="mark-in" data-mark="tree" data-late="530"></span>GitHub</a>
+      </div>
+      <div>
+        <p>Things I made</p>
+        <a href="https://flowers.meruw.dev/"><span class="mark-in" data-mark="flower" data-late="640"></span>flowers4u</a>
+        <a href="https://oniria.meruw.dev/"><span class="mark-in" data-mark="yarn" data-late="750"></span>Oniria</a>
+        <a href="https://chaos.meruw.dev/"><span class="mark-in" data-mark="wings" data-late="860"></span>Butterfly Effect</a>
+        <a href="https://lookback.meruw.dev/"><span class="mark-in" data-mark="before" data-late="970"></span>Lookback</a>
+      </div>
+    </nav>
     <div class="pond"></div>
-    <nav aria-label="Foot of the page"><span>© 2026 Eric Solis</span><a href="mailto:hello@meruw.dev">Email</a><a href="https://github.com/meruw">GitHub</a><a href="/">Home</a></nav>
   </footer>
 </body>
 </html>

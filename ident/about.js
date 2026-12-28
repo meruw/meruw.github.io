@@ -11,7 +11,7 @@
 
   // ---- the water at the foot ----
   let seen = false, grown = 0, t = 0, last = 0, raf = 0, next = 4, hand = null;
-  function fit() { const { width, height } = foot.getBoundingClientRect(); pond.deepen(foot.parentNode.querySelector('nav').offsetHeight + 74); pond.size(width, height, false); if (still || !seen) paint(); }
+  function fit() { const { width, height } = foot.getBoundingClientRect(); pond.size(width, height, false); if (still || !seen) paint(); }
   function paint() { pond.draw(t, still ? 1 : 1 - (1 - grown) ** 2.2, dark()); }
   function live(ms) {
     raf = seen ? requestAnimationFrame(live) : 0; if (ms - last < 30) return; const dt = Math.min(.05, (ms - last) / 1000); last = ms; t += dt; grown = Math.min(1, grown + dt / 3.4);
