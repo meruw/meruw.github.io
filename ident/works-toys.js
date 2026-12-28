@@ -12,8 +12,8 @@
   'use strict';
   const root = document.documentElement, menu = document.querySelector('#menu'), works = document.querySelector('#works'), foot = document.querySelector('footer'), head = document.querySelector('header'), links = [...works.querySelectorAll('li:not(.back) > a')], back = works.querySelector('.back a'), door = document.querySelector('a[href="#works"]');
   const { min, max, abs, hypot, sin, cos, floor, round, ceil, PI } = Math, clamp = (v, a, b) => max(a, min(b, v)), soft = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, visit = () => window.MERUW.visit, inWorks = () => location.hash === '#works', said = foot.textContent, extra = window.MERUW.extra = { quiet: false, gaze: null };
-  const things = links.map((a, i) => ({ a, i, name: a.dataset.toy || 'box', x: 0, y: 0, r: 0, up: 0, big: 0, dim: 0, show: 0, here: 0, wide: .5 + (i * .618034) % 1 * .5 })), count = `slot 1 / ${links.length} toys, 1 cat`;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, visit = () => window.MERUW.visit, inWorks = () => location.hash === '#works', extra = window.MERUW.extra = { quiet: false, gaze: null };
+  const things = links.map((a, i) => ({ a, i, name: a.dataset.toy || 'box', x: 0, y: 0, r: 0, up: 0, big: 0, dim: 0, show: 0, here: 0, wide: .5 + (i * .618034) % 1 * .5 }));
   let since = -9, calmAt = 0, on = null, drag = null, pull = 0, pulled = 0, reach = 0; function again() { if (still && visit()) visit().paint(); }      // without motion there is a new picture only when something changes
 
   // ---- where they go ----
@@ -46,11 +46,11 @@
   // ---- from the menu to the toys and back ----
   let busy = 0;
   function go(hash) { clearTimeout(busy); root.classList.add('turning'); busy = setTimeout(() => { location.hash = hash; }, still ? 0 : 260); }
-  function arrive() { const v = visit(); pick(null); pull = pulled = 0; since = performance.now(); plan = null; v.room(); extra.quiet = inWorks(); foot.textContent = inWorks() ? count : said; requestAnimationFrame(() => root.classList.remove('turning')); again(); }
+  function arrive() { const v = visit(); pick(null); pull = pulled = 0; since = performance.now(); plan = null; v.room(); extra.quiet = inWorks(); requestAnimationFrame(() => root.classList.remove('turning')); again(); }
   door.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go('works'); }); back.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); go(''); });
   addEventListener('hashchange', arrive); addEventListener('load', () => { if (inWorks()) arrive(); });
   addEventListener('keydown', e => { if (!inWorks()) return; if (e.key === 'Escape') return go(''); const d = /Arrow(Right|Down)/.test(e.key) ? 1 : /Arrow(Left|Up)/.test(e.key) ? -1 : 0; if (d) { e.preventDefault(); const i = links.indexOf(document.activeElement); links[i < 0 ? d > 0 ? 0 : links.length - 1 : (i + d + links.length) % links.length].focus({ preventScroll: true }); } });
-  const pick = a => { if (on) delete on.dataset.on; on = a; if (a) a.dataset.on = ''; again(); };
+  const pick = a => { if (on) delete on.dataset.on; on = a; if (a) { a.dataset.on = ''; if (window.MERUW.spell) window.MERUW.spell(a.querySelector('small')); } again(); };
   for (const q of things) {
     const { a } = q; a.setAttribute('aria-label', a.querySelector('b').textContent + ': ' + a.querySelector('small').textContent); a.addEventListener('pointerenter', () => { if (!drag || !drag.far) pick(a); }); a.addEventListener('pointerleave', () => { if (on === a) pick(null); }); a.addEventListener('blur', () => { if (on === a) pick(null); });
     a.addEventListener('focus', () => { pick(a); if (plan && plan.over) { const y = plan.spots[q.i][1] - pull, { room, r, step } = plan; pull = clamp(pull + (y < room.y + r * 1.3 ? y - room.y - r * 1.3 : y > room.y + room.h - step ? y - room.y - room.h + step : 0), 0, plan.over); again(); } });

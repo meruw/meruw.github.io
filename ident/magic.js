@@ -953,22 +953,22 @@
   document.fonts.ready.then(() => { measure(); if (still) draw(); });
   document.fonts.load(`500 12px ${FACE}`).then(() => { press(); draw(); }, () => {});
 
-  const links = [...document.querySelectorAll('a[data-save]')];
+  // a caption settles out of random characters
+  const typing = new Map(), written = new Map(), spell = note => {
+    if (still) return; if (!written.has(note)) written.set(note, note.textContent); cancelAnimationFrame(typing.get(note)); const text = written.get(note), t0 = performance.now();
+    (function go() {
+      const n = (performance.now() - t0) / 420 * text.length;
+      note.textContent = n >= text.length ? text : text.slice(0, n) + [...text.slice(n)].map(c => c === ' ' ? c : RAMP[Math.floor(random() * RAMP.length)]).join('');
+      if (n < text.length) typing.set(note, requestAnimationFrame(go));
+    })();
+  };
+  window.MERUW.spell = spell;
+  const links = [...document.querySelectorAll('#menu a')];      // works has no figure of its own: there the cat stays a cat
   let back = 0;
   links.forEach((a, i) => {
-    const note = a.querySelector('small'), text = note.textContent;
-    a.setAttribute('aria-label', a.querySelector('b').textContent + ': ' + text);
-    let typing = 0;
-    const spell = () => {                         // the caption settles out of random characters
-      if (still) return;
-      cancelAnimationFrame(typing); const t0 = performance.now();
-      (function go() {
-        const n = (performance.now() - t0) / 420 * text.length;
-        note.textContent = n >= text.length ? text : text.slice(0, n) + [...text.slice(n)].map(c => c === ' ' ? c : RAMP[Math.floor(random() * RAMP.length)]).join('');
-        if (n < text.length) typing = requestAnimationFrame(go);
-      })();
-    };
-    const on = () => { clearTimeout(back); if (root.dataset.save !== a.dataset.save) spell(); moved = clock; turnTo(a.dataset.save); root.dataset.save = a.dataset.save; };
+    const note = a.querySelector('small'), save = a.dataset.save || 'works';
+    a.setAttribute('aria-label', a.querySelector('b').textContent + ': ' + note.textContent);
+    const on = () => { clearTimeout(back); if (root.dataset.save !== save) spell(note); moved = clock; turnTo(a.dataset.save || 'cat'); root.dataset.save = save; };
     const off = () => { clearTimeout(back); back = setTimeout(() => { moved = clock; turnTo('cat'); delete root.dataset.save; }, 220); };
     let soon = 0; a.addEventListener('pointerenter', () => { clearTimeout(back); clearTimeout(soon); soon = setTimeout(on, 80); }); a.addEventListener('focus', on);      // a pointer that only crosses an entry on its way to another one changes nothing
     a.addEventListener('pointerleave', () => { clearTimeout(soon); off(); }); a.addEventListener('blur', off);
