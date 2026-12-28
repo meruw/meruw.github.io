@@ -21,11 +21,11 @@
 
   // ---- models, sampled off the main thread by models.js ----
   const EX = .31, EY = .37;                       // where the cat's eyes are, as in models.js
-  const NAMES = ['cat', 'pencil', 'orb', 'disk', 'branch'], here = document.currentScript.src;
+  const NAMES = ['cat', 'pencil', 'orb', 'heart', 'branch'], here = document.currentScript.src;
   const blank = { P: new Float32Array(COUNT * 3), N: new Float32Array(COUNT * 3), K: new Uint8Array(COUNT), Q: new Uint8Array(COUNT) };
   const cache = {};
   function gather() {
-    const file = new URL('models.js', here).href, got = (n, m) => { cache[n] = m; arrive(n); };
+    const file = new URL('models.js' + new URL(here).search, here).href, got = (n, m) => { cache[n] = m; arrive(n); };
     const alone = () => {                         // no worker: sample here, one model per idle moment
       const s = document.createElement('script'); s.src = file;
       s.onload = () => { const left = NAMES.filter(n => !cache[n]); (function next() { const n = left.shift(); if (n) setTimeout(() => { got(n, window.MERUW.sample(n)); next(); }, 30); })(); };
@@ -312,7 +312,7 @@
     return rich.map(v => min(1, v * (L / light(rich)) ** (1 / 2.2)));
   }
   let ringed = null, beatAt = 7;      // the six TINTS now, always drifting to the selected save's
-  const PAGES = { cat: 0, pencil: 1, orb: 2, disk: 3, branch: 4 };
+  const PAGES = { cat: 0, pencil: 1, orb: 2, heart: 3, branch: 4 };
   function aim() {
     for (const w of guest ? [den, guest] : [den]) {
       const want = w.hues[PAGES[name]], pace = still ? 1 : .035; if (!w.ink) w.ink = want.map(c => [...c]);
@@ -602,7 +602,7 @@
     }
     if (moving && born >= 0) { if (forming() || !changed) weave(); else morph(); }
     catness += ((name === 'cat' ? 1 : 0) - catness) * .06;
-    const sways = name === 'cat' || name === 'disk';   // the disk is flat: never show it edge-on for long
+    const sways = name === 'cat' || name === 'heart';   // the heart is flat: never show it edge-on for long
     if (drag == null) { spin += ((sways ? 0 : .012) - spin) * .04; yaw += spin; }
     if (sways && drag == null) {                // settle back to a three-quarter view
       const want = name === 'cat' ? -.5 + .22 * sin(clock * .35) : .65 * sin(clock * .7);
@@ -692,7 +692,7 @@
   }
   const press2 = (img, x, y, r, a) => { ctx.globalAlpha = a; ctx.drawImage(img, x - r, y - r, r * 2, r * 2); };
   // One planet per save, on leaning orbits around the cat. The one that belongs to the selected save lights up.
-  const ORBITS = [['pencil', .7, .05, .036, .4], ['orb', .82, .17, .055, 2.7], ['disk', .92, -.05, .043, 4.4], ['branch', 1, .1, .034, 5.7]], up = [0, 0, 0, 0];
+  const ORBITS = [['pencil', .7, .05, .036, .4], ['orb', .82, .17, .055, 2.7], ['heart', .92, -.05, .043, 4.4], ['branch', 1, .1, .034, 5.7]], up = [0, 0, 0, 0];
   function orrery(front) {
     const there = dawn * airy; if (there < .02 && !guest) return;
     const lean = -.16, cl = cos(lean), sl = sin(lean), oy = cy + S * .56;
@@ -704,9 +704,9 @@
       if (sin(a) > 0 !== front) return;
       let [x, y] = spotAt(a); x += lean_[i][0]; y += lean_[i][1]; const puffed = clamp(swell[i], 0, 1.3), r = (S * size * 1.2 * (1 + .16 * sin(a)) * (1 + .5 * up[i]) * soft(0, 1, dawn * 2 - i * .25) * grown[i]) * (1 - puffed) + BIG() * puffed, o = (front ? 1 : .8) * airy * (guest && guest.i === i && soap && soap.ready() ? 1 - soft(.05, .4, puffed) : 1);
       spots[i] = { x, y, r, front }; if (o < .01) return;
-      if (save === 'disk') { ctx.strokeStyle = `rgba(${c},.85)`; ctx.lineWidth = r * .22; ctx.globalAlpha = o * .55; ctx.beginPath(); ctx.ellipse(x, y, r * 2, r * .5, -.35, Math.PI, TAU); ctx.stroke(); }
+      if (save === 'heart') { ctx.strokeStyle = `rgba(${c},.85)`; ctx.lineWidth = r * .22; ctx.globalAlpha = o * .55; ctx.beginPath(); ctx.ellipse(x, y, r * 2, r * .5, -.35, Math.PI, TAU); ctx.stroke(); }
       press2(marbles[i] || beads[i], x, y, r / .62, o);
-      if (save === 'disk') { ctx.globalAlpha = o * .9; ctx.beginPath(); ctx.ellipse(x, y, r * 2, r * .5, -.35, 0, Math.PI); ctx.stroke(); }
+      if (save === 'heart') { ctx.globalAlpha = o * .9; ctx.beginPath(); ctx.ellipse(x, y, r * 2, r * .5, -.35, 0, Math.PI); ctx.stroke(); }
       if (save === 'branch') press2(marbles[i] || beads[4], x + cos(clock * .9) * r * 2, y + sin(clock * .9) * r * .7, r * .55, o);
       ctx.globalCompositeOperation = 'lighter'; press2(flare, x - r * .3, y - r * .35, r * (1.7 + 4 * up[i]) * (1 - .6 * min(1, puffed)), o * (.4 + .3 * sin(clock * .8 + i * 2) + .5 * up[i])); ctx.globalCompositeOperation = 'source-over';
     });

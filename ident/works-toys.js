@@ -34,8 +34,13 @@
   }
 
   // ---- their pictures, from the worker ----
+  // They come pose by pose, the middle one of every toy first, so each can be seen at once and sways further as more come.
   const toys = {}; let asked = 0, worker = null;
-  function carve(cols) { if (asked && abs(cols - asked) <= asked * .12) return; asked = cols; if (worker) worker.terminate(); worker = new Worker(here); worker.onmessage = e => { toys[e.data.name] = e.data; again(); }; worker.postMessage({ names: [...new Set(things.map(q => q.name))], cols }); }
+  function keep({ name, p, cols, rows, poses, N, K, C, O, ...rest }) {
+    const n = cols * rows; let t = toys[name]; if (!t || t.cols !== cols) t = toys[name] = { cols, rows, poses, ...rest, from: p, to: p, N: new Int8Array(n * poses * 3), K: new Uint8Array(n * poses), C: new Uint8Array(n * poses), O: new Uint8Array(n * poses) };
+    t.N.set(N, p * n * 3); t.K.set(K, p * n); t.C.set(C, p * n); t.O.set(O, p * n); t.from = Math.min(t.from, p); t.to = Math.max(t.to, p); if (t.from === t.to) again();
+  }
+  function carve(cols) { if (asked && abs(cols - asked) <= asked * .12) return; asked = cols; if (worker) worker.terminate(); worker = new Worker(here); worker.onmessage = e => keep(e.data); worker.postMessage({ names: [...new Set(things.map(q => q.name))], cols }); }
   const here = new URL('toys.js' + new URL(document.currentScript.src).search, document.currentScript.src);
 
   // ---- from the menu to the toys and back ----
@@ -58,7 +63,7 @@
   // ---- the toys ----
   extra.stand = E => {
     const { S, H, clock } = E, lit = visit().lit(), shown = inWorks() && lit, p = arrange(E), { r: size, spots, room, over, jog } = p; if (!lit) since = performance.now() + 900;      // not over the opening: they come once the place and the cat do
-    root.classList.toggle('pulling', shown && over > 0); if (!lit) calmAt = clock + 5; if (inWorks() || clock > calmAt) carve(clamp(round(size * 2.34 / (p.slim ? 2.6 : 3.4)), 26, 60)); pulled += (pull - pulled) * (still ? 1 : .16); reach = size; let any = false; const calm = still ? 0 : 1;
+    root.classList.toggle('pulling', shown && over > 0); if (!lit) calmAt = clock + .8; if (inWorks() || clock > calmAt) carve(clamp(round(size * 2.34 / (p.slim ? 2.6 : 3.4)), 26, 60)); pulled += (pull - pulled) * (still ? 1 : .16); reach = size; let any = false; const calm = still ? 0 : 1;
     for (const q of things) {
       const t = (performance.now() - since) / 1000 - .1 - min(q.i, 14) * .055, mine = on === q.a; q.up += ((shown && (t > 0 || still) ? 1 : 0) - q.up) * (still ? 1 : shown ? .05 : .14); if (q.up < .004) { q.a.style.visibility = 'hidden'; q.ready = false; continue; } any = true;
       q.big += ((mine ? 1 : 0) - q.big) * (still ? 1 : .12); q.dim += ((on && !mine ? 1 : 0) - q.dim) * (still ? 1 : .08); q.r = size * (1 + .13 * q.big); const j = q.i * 2.399;
@@ -70,7 +75,7 @@
   };
   // Light on the picture of its surface: a lamp up on the left, the star of the page, and a bright rim, as on the cat.
   function letters(q, { put, RAMP, DOT, dim, gl, star, clock }) {
-    const t = toys[q.name], { cols, rows, poses, N, K, C, O } = t, tick = still ? 0 : clock, swing = t.flap ? .5 - .5 * cos(tick * 2.7 + q.i) : .5 + (.42 + .06 * q.big) * sin(tick * (.42 + .1 * q.wide) + q.i * 1.7), at = clamp(round(swing * (poses - 1)), 0, poses - 1) * cols * rows, gw = q.r * t.view * 2 / cols * .9, gh = gw * 11 / 7.5, x0 = q.x - cols * gw / 2, y0 = q.y - rows * gh / 2, all = soft(.05, .95, q.show) * (1 - .55 * q.dim), up = dim * (1 + .08 * q.big);
+    const t = toys[q.name], { cols, rows, poses, N, K, C, O } = t, tick = still ? 0 : clock, swing = t.flap ? .5 - .5 * cos(tick * 2.7 + q.i) : .5 + (.42 + .06 * q.big) * sin(tick * (.42 + .1 * q.wide) + q.i * 1.7), at = clamp(round(swing * (poses - 1)), t.from, t.to) * cols * rows, gw = q.r * t.view * 2 / cols * .9, gh = gw * 11 / 7.5, x0 = q.x - cols * gw / 2, y0 = q.y - rows * gh / 2, all = soft(.05, .95, q.show) * (1 - .55 * q.dim), up = dim * (1 + .08 * q.big);
     let sx = star.x - q.x, sy = q.y - star.y; const far = hypot(sx, sy, q.r * 2.2), sz = q.r * 2.2 / far, near = .3 / (1 + (far / q.r / 5) ** 2); sx /= far; sy /= far; const twinkle = .86 + .14 * sin(tick * 2.1 + q.i * 2);
     for (const pass of gl ? [0, 1] : [1]) for (let v = 0, i = at; v < rows; v++) for (let u = 0; u < cols; u++, i++) {
       const fill = C[i]; if (!fill) continue; const x = x0 + (u + .5) * gw, y = y0 + (v + .5) * gh, k = K[i]; if (!pass) { if ((u + v) % 2 === 0) put(x, y, DOT, 0, .62 * all, gh * 3.1, -9, 0); continue; } if (k === 3) continue;

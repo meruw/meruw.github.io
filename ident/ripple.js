@@ -5,7 +5,7 @@
  * all of it: ahead of it the water sways, its edge is as thin as a soap bubble and catches the colours of the
  * place, and stardust and a few weaker rings follow behind. magic.js calls MERUW.ripple(picture, x, y); it answers
  * with a function that draws one moment, given the seconds since the touch, and says whether there is more to
- * come. Without WebGL there is neither.
+ * come. Without WebGL there is neither. The about page opens with the ring alone (MERUW.ring).
  */
 (function () {
   'use strict';
@@ -120,14 +120,14 @@
   // compiled in the background, and drawn once out of sight: nothing is left for the moment of the touch
   const late = gl.getExtension('KHR_parallel_shader_compile'), at = {}, on = {}; let ready = false, evening = false, asked = 0;
   const build = src => { const prog = gl.createProgram(); for (const [kind, text] of [[gl.VERTEX_SHADER, 'attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }'], [gl.FRAGMENT_SHADER, src]]) { const s = gl.createShader(kind); gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(prog, s); } gl.bindAttribLocation(prog, 0, 'a'); gl.linkProgram(prog); return prog; };
-  const dusk = build(DUSK), ring = build(SCENE), built = q => !late || gl.getProgramParameter(q, late.COMPLETION_STATUS_KHR), fine = q => gl.getProgramParameter(q, gl.LINK_STATUS);
+  const dusk = M.ring ? null : build(DUSK), ring = build(SCENE), built = q => !late || gl.getProgramParameter(q, late.COMPLETION_STATUS_KHR), fine = q => gl.getProgramParameter(q, gl.LINK_STATUS);
   const names = (q, into, list) => { for (const n of list) into[n] = gl.getUniformLocation(q, n); };
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), veil = hex(getComputedStyle(root).getPropertyValue('--veil').trim()), touches = new Float32Array(48), tone = new Float32Array(12), inks = new Float32Array(M.theme.inks.flatMap(hex));
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   for (const unit of [gl.TEXTURE1, gl.TEXTURE0]) { gl.activeTexture(unit); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, a, b); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); }      // the picture for the ring, and the words
   function warm() {
     if (gl.isContextLost()) return; asked++; if (!late && asked < 8) return setTimeout(warm, 40);
-    if (!evening && built(dusk)) { if (!fine(dusk)) return; names(dusk, on, ['size', 'touch', 'lamp', 'box', 'type', 'veil', 'inks', 'tone', 'shown', 'hor', 'ground', 'under', 'front', 'T', 'words']); evening = true; }
+    if (!evening && !dusk) evening = true; else if (!evening && built(dusk)) { if (!fine(dusk)) return; names(dusk, on, ['size', 'touch', 'lamp', 'box', 'type', 'veil', 'inks', 'tone', 'shown', 'hor', 'ground', 'under', 'front', 'T', 'words']); evening = true; }
     if (!evening || !built(ring) || !late && asked < 14) return setTimeout(warm, 30); if (!fine(ring)) return;
     names(ring, at, ['size', 'from', 'far', 'inks', 'T', 'u']); gl.useProgram(ring);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); gl.uniform2f(at.size, 1, 1); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.SCISSOR_TEST); ready = true;
@@ -149,7 +149,7 @@
   // It comes in over the page's own background, which is the same night without its details.
   // n: shown (0 to 1), hor, ground and under (where the water ends, where the cat will stand, and where the words are mirrored), list, lamp (x, y, reach, strength), box (the picture of the words), type (their left end, width, seconds to write them, letter size), front (0 to 1, how far the star has written), T.
   M.ripple.dusk = n => {
-    if (!evening || gl.isContextLost()) return false; const k = Math.min(devicePixelRatio || 1, 1.5), W = Math.round(innerWidth * k), H = Math.round(innerHeight * k); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; gl.viewport(0, 0, W, H); }
+    if (!evening || !dusk || gl.isContextLost()) return false; const k = Math.min(devicePixelRatio || 1, 1.5), W = Math.round(innerWidth * k), H = Math.round(innerHeight * k); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; gl.viewport(0, 0, W, H); }
     for (let i = 0; i < 12; i++) { const q = n.list[i] || [0, 0, -1, 1, -1]; touches.set(q.slice(0, 4), i * 4); tone[i] = q[4]; } gl.useProgram(dusk); gl.uniform2f(on.size, W, H); gl.uniform4fv(on.touch, touches); for (const v of ['lamp', 'box', 'type']) gl.uniform4fv(on[v], n[v]); for (const v of ['shown', 'hor', 'ground', 'under', 'front', 'T']) gl.uniform1f(on[v], n[v]);
     gl.uniform3fv(on.veil, veil); gl.uniform3fv(on.inks, inks); gl.uniform1fv(on.tone, tone); gl.uniform1i(on.words, 1); gl.drawArrays(gl.TRIANGLES, 0, 3); return true;
   };

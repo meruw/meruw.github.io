@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Eric Solis · Curriculum</title>
+  <meta name="description" content="Eric Solis, full-stack software engineer in Puebla, Mexico: bank reconciliation, payments and applied AI. Experience, selected projects and skills.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+  <script>try { const t = localStorage.getItem('light'); if (t) document.documentElement.dataset.theme = t; } catch {}</script>      <!-- before the first paint -->
+  <link rel="stylesheet" href="/style.css?v=6">
+  <script src="/ident/light.js?v=7" defer></script>
+  <style>
+    /* The curriculum: the paper of the notes, with the names of the sections in the margin. */
+    .cv { max-width: 52rem; padding-top: 2.25rem; font-size: 1rem; line-height: 1.55; }
+    .cv header.site { margin-bottom: 3.25rem; }
+    .cv h1 { font-size: 2.6rem; letter-spacing: -.018em; margin-bottom: .3rem; }
+    .cv .dek { font-style: normal; font-size: 1.2rem; margin-bottom: 1.3rem; }
+    .cv .facts { font: .84rem/1.7 var(--sans); color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 0 1.6rem; margin: 0; padding: 0; list-style: none; } .cv .facts li { margin: 0; }
+    .cv section { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 0 2rem; margin-top: 2.6rem; padding-top: 1.05rem; border-top: 1px solid var(--rule); }
+    .cv h2 { font: 600 .86rem/1.75 var(--sans); margin: 0; color: var(--ink); }
+    .cv h3 { font: 600 1.14rem/1.4 var(--serif); margin: 0; }
+    .cv .role { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; } .cv .when { font: .84rem/1.6 var(--sans); color: var(--muted); text-align: right; }
+    .cv .role.next { margin-top: 1.7rem; }
+    .cv .under { font: .84rem/1.6 var(--sans); color: var(--muted); margin: .1rem 0 .8rem; }
+    .cv p { margin: 0 0 .8rem; } .cv section > div > :last-child { margin-bottom: 0; }
+    .cv ul.done { margin: 0; padding: 0; list-style: none; } .cv ul.done li { position: relative; margin: 0 0 .6rem; padding-left: 1.15rem; } .cv ul.done li::before { content: "–"; position: absolute; left: 0; color: var(--muted); }
+    .cv .project { margin-bottom: 1.35rem; } .cv .project h3 { font-size: 1.05rem; } .cv .project h3 a { color: var(--ink); text-decoration-color: var(--rule); } .cv .project h3 a:hover { color: var(--link); text-decoration-color: currentColor; } .cv .project p { margin: .1rem 0 0; }
+    .cv dl { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: .3rem 1rem; margin: 0; } .cv dt { font: 500 .84rem/1.85 var(--sans); color: var(--muted); } .cv dd { margin: 0; }
+    .cv footer.site { margin-top: 3.2rem; }
+    @media (max-width: 44rem) { .cv .project .role { display: block; } .cv .project .when { text-align: left; } .cv section { grid-template-columns: 1fr; gap: .6rem; margin-top: 2.1rem; } .cv h1 { font-size: 2.1rem; } .cv header.site { margin-bottom: 2.2rem; } .cv dl { grid-template-columns: 1fr; gap: 0; } .cv dd { margin-bottom: .55rem; } }
+    @media print {      /* one sheet */
+      @page { size: A4; margin: 11mm 15mm 9mm; }
+      :root:root:root { color-scheme: light; --paper: #fff; --ink: #111; --ink-2: #333; --muted: #5c5c5c; --rule: #cfcfcf; --link: #111; }
+      .cv { max-width: none; padding: 0; font-size: 8.75pt; line-height: 1.34; } .cv header.site, .cv footer.site { display: none; }
+      .cv h1 { font-size: 20pt; margin-bottom: 1pt; } .cv .dek { font-size: 10.6pt; margin-bottom: 4pt; } .cv .facts, .cv .under, .cv .when, .cv h2, .cv dt { font-size: 7.9pt; line-height: 1.5; } .cv h3 { font-size: 10pt; } .cv .project h3 { font-size: 9.4pt; } .cv .under { margin-bottom: 4pt; }
+      .cv .role.next { margin-top: 6pt; } .cv .web { display: none; }
+      .cv section { grid-template-columns: 24mm minmax(0, 1fr); gap: 0 6mm; margin-top: 6.5pt; padding-top: 4pt; } .cv ul.done li { margin-bottom: 2pt; padding-left: 9pt; } .cv .project { margin-bottom: 4.4pt; } .cv .role { display: flex !important; } .cv .when { text-align: right !important; white-space: nowrap; }
+      .cv dl { grid-template-columns: 17mm minmax(0, 1fr) 17mm minmax(0, 1fr); gap: 1pt 3mm; } .cv dd { margin: 0; font-size: 8.5pt; } .cv li, .cv .project, .cv section:last-of-type { break-inside: avoid; } .cv a { text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap cv">
+    <header class="site">
+      <a class="name" href="/">meruw</a>
+      <nav>
+        <a href="/about/">About</a>
+        <a href="/blog/">Notes</a>
+        <a href="https://github.com/meruw">GitHub</a>
+        <a href="/cv/eric-solis-cv.pdf">PDF</a>
+      </nav>
+    </header>
+
+    <main>
+      <h1>Eric Solis</h1>
+      <p class="dek">Full-stack software engineer. Bank reconciliation, payments and applied AI.</p>
+      <ul class="facts">
+        <li>Puebla, Mexico, UTC−6</li>
+        <li>Spanish, English (C1)</li>
+        <li><a href="mailto:hello@meruw.dev">hello@meruw.dev</a></li>
+        <li><a href="https://github.com/meruw">github.com/meruw</a></li>
+      </ul>
+
+      <section aria-labelledby="experience">
+        <h2 id="experience">Experience</h2>
+        <div>
+          <div class="role"><h3>FastBank</h3><span class="when">January 2026 – present</span></div>
+          <p class="under">Full-stack software engineer. Joined as an intern, moved to quality assurance within weeks, then to development.</p>
+          <ul class="done">
+            <li>Proposed and documented the redesign of how Bank Reconciliation reads data from SAP, and took part in its implementation, review, testing and rollout with the team. In the first companies to receive it, the longest waits to open an account fell by more than 99%.</li>
+            <li>Cut the time to save accepted matches by 90% in tests, by writing them in batches instead of one call each, and the data sent by two of the heaviest reads by about 90%.</li>
+            <li>Main author of the second version of the reconciliation screen, built in Angular and now the default one, and of the removal of the version it replaced.</li>
+            <li>Made reconciliation more reliable when SAP rejects a posting or several users work at once.</li>
+            <li>Improved card payments across three gateways: saved cards, transaction history and security.</li>
+            <li>Won the internal hackathon in May 2026 and developed the idea into FastBank Brain, a prototype in Python that suggests matches, explains exceptions and forecasts cash. The calculations are deterministic; Claude, through the Anthropic SDK, writes the explanations.</li>
+            <li>Wrote end-to-end and visual tests for reconciliation in Playwright, and their pipeline.</li>
+            <li>Quotation Tool: architecture, whole back end and part of the front end, with Express<span class="web">, Prisma, PostgreSQL</span> and React.</li>
+          </ul>
+
+          <div class="role next"><h3>Cadete Juan Escutia Primary School, Puebla</h3><span class="when">February – August 2025</span></div>
+          <p class="under">Community service at a public school, sole developer. C#, .NET MAUI (MVVM), SQLite.</p>
+          <ul class="done">
+            <li>Designed, built and deployed Cadete Mente, an Android journal of how pupils feel, used across the school: 15 groups and more than 370 pupils. The IT department has since taken it over.</li>
+            <li>Wrote its rule engine for Spanish, which works offline and without a language model, as the school required. It detects seven emotions, key words and the moment of the school day, with a scoring system planned with the psychology department; teachers classify what it cannot.</li>
+            <li>Turns the entries into a colour-coded chart, a warning after five entries with a low average, and a PDF report that states it is not a diagnosis. Runs on Android 5.0 and later.</li>
+            <li class="web">Answers each pupil with a short message suited to how they feel, and records whether a teacher helped to write the entry.</li>
+            <li>Built a Power BI report of the school’s enrolment by grade, group, age and gender.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section aria-labelledby="projects">
+        <h2 id="projects">Selected projects</h2>
+        <div>
+          <article class="project">
+            <div class="role"><h3><a href="/lookback/">Lookback</a></h3><span class="when">TypeScript, Rust, WebAssembly</span></div>
+            <p>Shows what a web application looked like at every commit and what changed. A Rust engine aligns the rows of both images, so an insertion does not mark everything below. 369 automated tests.</p>
+          </article>
+          <article class="project">
+            <div class="role"><h3><a href="https://github.com/meruw/catsoup-trends">CATsoup Trends</a> and <a href="https://publisher.meruw.dev/">Publisher</a></h3><span class="when">Go, Vue, SQLite</span></div>
+            <p>Two tools behind an animation channel in two languages. Trends searches YouTube and Google for popular topics to turn into ideas. Publisher reviews each video and posts it to four platforms<span class="web">, holding an upload in doubt instead of repeating it</span>: 248 posts from 66 videos in November 2026. The episodes in Spanish passed 1.9 million views.</p>
+          </article>
+          <article class="project">
+            <div class="role"><h3><a href="/blog/all-claude-forecasting-bot/">Forecasting bot for Metaculus</a></h3><span class="when">Python, Claude, GitHub Actions</span></div>
+            <p>Extends an open-source bot to run on Claude alone within a fixed budget, lowering its own cost instead of skipping questions: $0.47 per forecast, every question answered.</p>
+          </article>
+          <article class="project">
+            <div class="role"><h3><a href="https://flowers.meruw.dev/">flowers4u</a></h3><span class="when">TypeScript, React, Three.js, AWS, Cloudflare Workers</span></div>
+            <p>A 3D garden to give away with a song; seen from above, its flowers form a QR code. Gifts are encrypted in the browser, so the server that stores the link cannot read them.</p>
+          </article>
+          <article class="project">
+            <div class="role"><h3><a href="https://oniria.meruw.dev/">Oniria</a></h3><span class="when">C++17, raylib, WebAssembly</span></div>
+            <p>A rhythm game that turns any song into a level. Finds tempo, beats and melody with spectral flux, autocorrelation and dynamic programming; its 49-second demo track takes about 0.1 seconds.</p>
+          </article>
+          <article class="project web">
+            <div class="role"><h3><a href="https://chaos.meruw.dev/">Butterfly Effect</a></h3><span class="when">Python, NumPy, WebGL 2</span></div>
+            <p>Simulates thousands of nearly identical atmospheres with the Lorenz equations and measures how fast they part. The Lyapunov exponent comes out at 0.903, against 0.906 in the literature.</p>
+          </article>
+          <article class="project web">
+            <div class="role"><h3><a href="https://www.roblox.com/games/139259522322949">Eggs on Rails</a></h3><span class="when">Luau, Roblox. With one partner</span></div>
+            <p>A cooperative game about defending a train. Most zombies are computed on each device from a shared path instead of being sent: 60 of them went from 3.9 to 1.1 KB per second in studio tests.</p>
+          </article>
+          <article class="project web">
+            <div class="role"><h3>Charlotte</h3><span class="when">C#, Unity</span></div>
+            <p>A 2D platform game with several levels, enemies, a boss and touch controls, made alone. It was shown at the university’s engineering expo, where high-school students played it to see what is made there.</p>
+          </article>
+        </div>
+      </section>
+
+      <section aria-labelledby="skills">
+        <h2 id="skills">Skills</h2>
+        <dl>
+          <dt>Languages</dt><dd>C#, TypeScript, Java, Python, SQL, Go, C++, Rust</dd>
+          <dt>Front end</dt><dd>Angular, React, Vue, .NET MAUI, Three.js, WebGL</dd>
+          <dt>Back end</dt><dd>Spring Boot, Azure Functions, FastAPI, Node.js</dd>
+          <dt>Data</dt><dd>PostgreSQL, Cosmos DB, Redis, SQLite, pandas, scikit-learn<span class="web">, Power BI</span></dd>
+          <dt>AI</dt><dd>Anthropic SDK, validated structured output, forecasting with backtests</dd>
+          <dt>Delivery</dt><dd>Azure DevOps, GitHub Actions, Docker, AWS, Cloudflare</dd>
+          <dt>Testing</dt><dd>Playwright, Vitest, pytest</dd>
+          <dt>Integrations</dt><dd>SAP Business One, card payment gateways</dd>
+        </dl>
+      </section>
+
+      <section aria-labelledby="education">
+        <h2 id="education">Education</h2>
+        <div>
+          <div class="role"><h3>Software Engineering</h3><span class="when">Universidad Madero</span></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site"><span>Updated December 2026</span><a href="/">meruw.dev</a></footer>
+  </div>
+</body>
+</html>

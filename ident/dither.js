@@ -8,10 +8,10 @@
   'use strict';
   const quiet = matchMedia('(prefers-reduced-motion: reduce)'), OUT = 620, IN = 520, CELL = 6;
   const BAYER = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21].map(v => (v + .5) / 64);
-  let cv = null, busy = false, from = null;
+  let cv = null, busy = false, from = null, wear = null;
 
   function colours() {
-    const set = window.MERUW && window.MERUW.lights, css = getComputedStyle(document.documentElement);
+    if (wear) return wear; const set = window.MERUW && window.MERUW.lights, css = getComputedStyle(document.documentElement);
     return set || [css.getPropertyValue('--c0').trim() || '#234', '#fff', '#fff', '#fff'];
   }
   function sheet() {
@@ -45,8 +45,12 @@
     if (quiet.matches) return;
     e.preventDefault(); if (busy) return; busy = true;
     const r = a.getBoundingClientRect(), key = !e.detail; from = key ? [r.x + Math.min(r.width, 200) / 2, r.y + r.height / 2] : [e.clientX, e.clientY];
+    wear = a.dataset.wave ? a.dataset.wave.split(',') : null; try { sessionStorage.setItem('from', from.map((v, i) => v / [innerWidth, innerHeight][i])); } catch {}      // a link can lead into other colours; the next page may start where this one was touched
     play(...from, 0, 1, OUT, () => { location.href = to.href; setTimeout(clear, 4000); });      // if the next page never comes, give this one back
   });
+  // the water of the about page takes a moment to prepare: it is begun when somebody points at the way there
+  let begun = false;
+  for (const kind of ['pointerover', 'focusin']) addEventListener(kind, e => { const a = e.target.closest && e.target.closest('a[data-ahead]'); if (!a || begun || quiet.matches) return; begun = true; const s = document.createElement('script'); s.src = a.dataset.ahead; s.onload = () => { const p = window.MERUW.pond(document.createElement('canvas')); let n = 0; (function wait() { if (p && !p.ready && n++ < 90) setTimeout(wait, 40); })(); }; document.head.append(s); });
   // back again, from the browser's cache: the page is still covered, so uncover it
   addEventListener('pageshow', e => { if (e.persisted && cv && cv.isConnected) play(...(from || [innerWidth / 2, innerHeight / 2]), 1, 0, IN, clear); });
   window.MERUW = window.MERUW || {}; window.MERUW.leave = { play, clear };

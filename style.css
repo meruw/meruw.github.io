@@ -22,7 +22,7 @@
   --measure: 40rem;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     color-scheme: dark;
     --paper: #12131a;
     --ink: #ecebf2;
@@ -38,6 +38,23 @@
     --box-soft: #1a1b23;
     --box-soft-rule: #4a4b57;
   }
+}
+/* The same night when it is asked for with the switch (ident/light.js). */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #12131a;
+  --ink: #ecebf2;
+  --ink-2: #c4c3cf;
+  --muted: #9a99a8;
+  --rule: #34353f;
+  --hair: #22232b;
+  --link: #8fb4ff;
+  --bar: #6f9ee6;
+  --bar-hover: #8fb4ff;
+  --code-bg: #1d1e27;
+  --box: #12131a;
+  --box-soft: #1a1b23;
+  --box-soft-rule: #4a4b57;
 }
 
 * { box-sizing: border-box; }
@@ -62,6 +79,13 @@ header.site a { color: var(--ink); text-decoration: none; }
 header.site .name { font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
 header.site nav a { color: var(--muted); margin-left: 1.25rem; }
 header.site nav a:hover { color: var(--ink); }
+/* Day or night: a disc, half in the shade, that turns over */
+header.site nav { display: flex; align-items: center; }
+.light { appearance: none; border: 0; background: none; color: var(--muted); padding: .5rem; margin: -.5rem -.5rem -.5rem .75rem; line-height: 0; cursor: pointer; }
+.light:hover { color: var(--ink); } .light:focus-visible { outline: 1px solid currentColor; outline-offset: -3px; border-radius: 50%; }
+.light svg { width: 15px; height: 15px; transition: rotate .6s cubic-bezier(.3, 1.3, .5, 1); } :root[data-now="dark"] .light svg { rotate: 180deg; }
+@media (prefers-reduced-motion: reduce) { .light svg { transition: none; } }
+@media print { .light { display: none; } }
 
 /* Type */
 h1 { font: 600 2.1rem/1.18 var(--serif); letter-spacing: -0.01em; margin: 0 0 0.6rem; }

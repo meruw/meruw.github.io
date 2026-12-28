@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>meruw</title>
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Developer. Working notes on building and measuring AI systems in production.">
+  <meta name="description" content="Eric Solis, meruw online: games, simulations and tools made with code, and notes on how they went.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=LINE+Seed+JP:wght@400;700&family=DotGothic16&display=swap">
-  <link rel="stylesheet" href="/style.css?v=5">
+  <link rel="stylesheet" href="/style.css?v=6">
   <!-- theme.js picks this view's palette before the first paint. -->
-  <script src="/ident/ripple.js?v=5" defer></script>
+  <script src="/ident/ripple.js?v=7" defer></script>
   <script src="/ident/theme.js?v=5" data-page="home"></script>
   <script src="/ident/birth.js?v=5" defer></script>
   <script src="/ident/garden.js?v=5" defer></script>
@@ -24,16 +24,16 @@
   <script src="/ident/wonders.js?v=5" defer></script>
   <script src="/ident/air.js?v=5" defer></script>
   <script src="/ident/bubble.js?v=5" defer></script>
-  <script src="/ident/magic.js?v=6" defer></script>
-  <script src="/ident/works-toys.js?v=6" defer></script>
-  <script src="/ident/dither.js?v=5" defer></script>
+  <script src="/ident/magic.js?v=8" defer></script>
+  <script src="/ident/works-toys.js?v=7" defer></script>
+  <script src="/ident/dither.js?v=7" defer></script>
   <style>
     /* Home: a memory card. The window is one colour, the menu floats on it. */
     @property --bg { syntax: "<color>"; inherits: true; initial-value: #234; }
     html { --bg: var(--c0); transition: --bg 1.2s ease; }
     html[data-save="pencil"] { --bg: var(--c1); }
     html[data-save="orb"] { --bg: var(--c2); }
-    html[data-save="disk"] { --bg: var(--c3); }
+    html[data-save="heart"] { --bg: var(--c3); }
     html[data-save="branch"] { --bg: var(--c4); }
     body.card {
       min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between;
@@ -82,10 +82,10 @@
   </header>
   <nav aria-label="Saves">
     <ul class="saves" id="menu">
-      <li><a href="#works"><b>works</b><small>What this cat plays with.</small></a></li>
+      <li><a href="#works"><b>works</b><small>Projects you can open.</small></a></li>
       <li><a href="/blog/" data-save="pencil"><b>notes</b><small>How things went, with numbers.</small></a></li>
-      <li><a href="/about/"><b>about</b><small>Experience, projects and skills.</small></a></li>
-      <li><a href="https://github.com/meruw" data-save="branch"><b>github</b><small>Everything else.</small></a></li>
+      <li><a href="/about/" data-save="heart" data-ahead="/ident/pond.js?v=7" data-wave="#19354d,#567eb0,#bfcde8,#eef1fa"><b>about</b><small>Who I am, and my CV.</small></a></li>
+      <li><a href="https://github.com/meruw" data-save="branch"><b>github</b><small>The code.</small></a></li>
     </ul>
     <ul class="saves works loose" id="works">
       <li><a href="https://oniria.meruw.dev/" data-toy="ears"><b>oniria</b><small>A cat goes for a walk along your own songs.</small></a></li>
@@ -95,7 +95,6 @@
       <li><a href="/blog/all-claude-forecasting-bot/" data-toy="orb"><b>oracle</b><small>An all-Claude forecasting bot for Metaculus.</small></a></li>
       <li><a href="https://publisher.meruw.dev/" data-toy="tv"><b>publisher</b><small>One video, two languages, the right account.</small></a></li>
       <li><a href="https://github.com/meruw/catsoup-trends" data-toy="lens"><b>trends</b><small>What people look for, turned into ideas.</small></a></li>
-      <li><a href="https://www.roblox.com/games/139259522322949" data-toy="egg"><b>eggs on rails</b><small>Steal an egg, catch the train. A Roblox game by a team of two.</small></a></li>
       <li class="back"><a href="#"><b>back</b></a></li>
     </ul>
   </nav>

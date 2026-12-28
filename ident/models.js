@@ -68,10 +68,10 @@
       sdf: (x, y, z) => min(ball(x, y, z, 0, .28, 0, .82), smin(drum(x, y, z, -.92, .56, .08), taper(x, y, z, 0, -.85, 0, 0, -.5, 0, .4, .3), .12)),
       kind: (x, y, z) => y > -.42 && sin(5 * x + 4 * y + 2 * sin(3 * z)) * cos(4 * z - 3 * y + x) > .42 ? TINT : SKIN
     },
-    disk: {
-      size: 1.05,
-      sdf: (x, y, z) => min(max(box(x, y, z, 0, 0, 0, .86, .9, .07), (x + y - 1.6) * .7), box(x, y, z, -.02, .62, 0, .44, .27, .11)),
-      kind: (x, y, z) => z > 0 && abs(x) < .62 && y < .05 && y > -.8 ? (abs((y + .78) % .24 - .12) < .045 && abs(x) < .5 ? HOLE : TINT) : x > .1 && x < .28 && y > .42 && y < .82 ? HOLE : SKIN
+    heart: {
+      size: 1.04, tilt: -.1,
+      sdf: (x, y, z) => { const s = abs(x); return smin(taper(s, y, z * 1.35, 0, -.92, 0, .4, .3, 0, .07, .53), ball(s, y, z * 1.35, .43, .36, 0, .5), .1) * .8; },
+      kind: () => SKIN
     },
     branch: {
       size: 1,
