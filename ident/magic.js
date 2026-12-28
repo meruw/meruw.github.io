@@ -21,7 +21,7 @@
 
   // ---- models, sampled off the main thread by models.js ----
   const EX = .31, EY = .37;                       // where the cat's eyes are, as in models.js
-  const NAMES = ['cat', 'pencil', 'orb', 'heart', 'branch'], here = document.currentScript.src;
+  const NAMES = ['cat', 'pencil', 'orb', 'branch'], here = document.currentScript.src;
   const blank = { P: new Float32Array(COUNT * 3), N: new Float32Array(COUNT * 3), K: new Uint8Array(COUNT), Q: new Uint8Array(COUNT) };
   const cache = {};
   function gather() {
@@ -57,6 +57,9 @@
   const star = { x: 0, y: 0 };                    // the light: the pointer, or a star on its orbit
   let sparks = [], waves = [], comet = null, cometAt = 4;
 
+  // The entry called near turns the cat into nothing: the camera comes closer, and it looks straight out of the page.
+  let facing = false, close = 0; const entry = () => facing ? 'near' : name;
+  function turnTo(save) { facing = save === 'near'; if (still) close = +facing; show(facing ? 'cat' : save); if (still) { aim(); draw(); } }
   function show(next) {
     if (next === name) return;
     name = next;
@@ -312,15 +315,15 @@
     return rich.map(v => min(1, v * (L / light(rich)) ** (1 / 2.2)));
   }
   let ringed = null, beatAt = 7;      // the six TINTS now, always drifting to the selected save's
-  const PAGES = { cat: 0, pencil: 1, orb: 2, heart: 3, branch: 4 };
+  const PAGES = { cat: 0, pencil: 1, orb: 2, near: 3, branch: 4 };
   function aim() {
     for (const w of guest ? [den, guest] : [den]) {
-      const want = w.hues[PAGES[name]], pace = still ? 1 : .035; if (!w.ink) w.ink = want.map(c => [...c]);
+      const want = w.hues[PAGES[entry()]], pace = still ? 1 : .035; if (!w.ink) w.ink = want.map(c => [...c]);
       w.ink.forEach((c, i) => { for (let k = 0; k < 3; k++) c[k] += (want[i][k] - c[k]) * pace; w.inks.set(c, i * 3); });
     }
-    if (ringed !== name || clock > beatAt) {      // the room answers a change, and breathes on its own
+    if (ringed !== entry() || clock > beatAt) {      // the room answers a change, and breathes on its own
       if (ringed !== null && !forming()) rings.push({ x: cx, y: floor - S * .08, t: clock });
-      ringed = name; beatAt = clock + 7 + random() * 4;
+      ringed = entry(); beatAt = clock + 7 + random() * 4;
     }
     if (rings.length > 3) rings[0].t -= STEP * 3;      // the first one hurries off, so that nothing is cut short
     while (rings.length > 4 || rings.length && clock - rings[0].t > 4) rings.shift();
@@ -602,15 +605,15 @@
     }
     if (moving && born >= 0) { if (forming() || !changed) weave(); else morph(); }
     catness += ((name === 'cat' ? 1 : 0) - catness) * .06;
-    const sways = name === 'cat' || name === 'heart';   // the heart is flat: never show it edge-on for long
+    const sways = name === 'cat'; close += ((facing ? 1 : 0) - close) * .05; if (facing) moved = clock;
     if (drag == null) { spin += ((sways ? 0 : .012) - spin) * .04; yaw += spin; }
     if (sways && drag == null) {                // settle back to a three-quarter view
-      const want = name === 'cat' ? -.5 + .22 * sin(clock * .35) : .65 * sin(clock * .7);
-      yaw = Math.atan2(sin(yaw), cos(yaw)); yaw += (want - yaw) * .025;
+      const want = (-.5 + .22 * sin(clock * .35)) * (1 - close) + .05 * sin(clock * .5) * close;
+      yaw = Math.atan2(sin(yaw), cos(yaw)); yaw += (want - yaw) * (.025 + .035 * close);
     }
     const eye = window.MERUW.extra && window.MERUW.extra.gaze || pointer; if (window.MERUW.extra && window.MERUW.extra.gaze) moved = max(moved, clock - 2); const awake = clock - moved < DOZE, seen = awake && eye.x > -1e3;
-    const toYaw = (seen ? clamp((eye.x - cx) / (W * .5), -1, 1) * .5 : awake ? -.15 : -.06) - yaw;   // where the face ends up, whatever the body does
-    const toPitch = seen ? clamp((eye.y - cy) / (H * .6), -1, 1) * .4 : awake ? 0 : .17;
+    const toYaw = (seen ? clamp((eye.x - cx) / (W * .5), -1, 1) * .5 : awake ? -.15 : -.06) * (1 - .9 * close) - yaw;   // where the face ends up, whatever the body does
+    const toPitch = seen ? clamp((eye.y - cy) / (H * .6), -1, 1) * .4 * (1 - .9 * close) : awake ? 0 : .17;
     headYaw += ((name === 'cat' ? clamp(toYaw, -.9, .9) : 0) - headYaw) * .07; headPitch += (toPitch - headPitch) * .06;
     if (clock > blinkAt + .2) blinkAt = clock + 2.5 + random() * 4;
     const open = awake && !moving && born >= 0 && !(clock > blinkAt) && (woke < 0 || popped >= 0 && clock - popped > .05) || changed && moving ? 1 : 0;
@@ -692,21 +695,21 @@
   }
   const press2 = (img, x, y, r, a) => { ctx.globalAlpha = a; ctx.drawImage(img, x - r, y - r, r * 2, r * 2); };
   // One planet per save, on leaning orbits around the cat. The one that belongs to the selected save lights up.
-  const ORBITS = [['pencil', .7, .05, .036, .4], ['orb', .82, .17, .055, 2.7], ['heart', .92, -.05, .043, 4.4], ['branch', 1, .1, .034, 5.7]], up = [0, 0, 0, 0];
+  const ORBITS = [['pencil', .7, .05, .036, .4], ['orb', .82, .17, .055, 2.7], ['near', .92, -.05, .043, 4.4], ['branch', 1, .1, .034, 5.7]], up = [0, 0, 0, 0];
   function orrery(front) {
-    const there = dawn * airy; if (there < .02 && !guest) return;
+    const there = dawn * airy * (1 - .9 * close); if (there < .02 && !guest) return;
     const lean = -.16, cl = cos(lean), sl = sin(lean), oy = cy + S * .56;
     ORBITS.forEach(([save, reach, flat, size, from], i) => {
       const R = S * far * reach, q = .2 + flat, a = from + phase[i], spotAt = a => { const x = cos(a) * R, y = sin(a) * R * q; return [cx + x * cl - y * sl, oy + x * sl + y * cl]; };
-      if (!front) up[i] += ((name === save ? 1 : 0) - up[i]) * .08;
+      if (!front) up[i] += ((entry() === save ? 1 : 0) - up[i]) * .08;
       const own = marbles[i] ? marbles[i].lamps : undefined, c = prism(i * .27, own), g = ctx.createLinearGradient(cx - R, 0, cx + R, 0); [[0, .8], [.3, .08], [.62, .3], [1, .75]].forEach(([p, o], k) => g.addColorStop(p, `rgba(${k % 2 ? prism(i * .27 + .4) : c},${o})`));
       ctx.globalAlpha = there * (.3 + .5 * up[i]); ctx.strokeStyle = g; ctx.lineWidth = .8; ctx.beginPath(); ctx.ellipse(cx, oy, R, R * q, lean, front ? 0 : Math.PI, front ? Math.PI : TAU); ctx.stroke();
       if (sin(a) > 0 !== front) return;
-      let [x, y] = spotAt(a); x += lean_[i][0]; y += lean_[i][1]; const puffed = clamp(swell[i], 0, 1.3), r = (S * size * 1.2 * (1 + .16 * sin(a)) * (1 + .5 * up[i]) * soft(0, 1, dawn * 2 - i * .25) * grown[i]) * (1 - puffed) + BIG() * puffed, o = (front ? 1 : .8) * airy * (guest && guest.i === i && soap && soap.ready() ? 1 - soft(.05, .4, puffed) : 1);
+      let [x, y] = spotAt(a); x += lean_[i][0]; y += lean_[i][1]; const puffed = clamp(swell[i], 0, 1.3), r = (S * size * 1.2 * (1 + .16 * sin(a)) * (1 + .5 * up[i]) * soft(0, 1, dawn * 2 - i * .25) * grown[i]) * (1 - puffed) + BIG() * puffed, o = (front ? 1 : .8) * (1 - .94 * close) * airy * (guest && guest.i === i && soap && soap.ready() ? 1 - soft(.05, .4, puffed) : 1);
       spots[i] = { x, y, r, front }; if (o < .01) return;
-      if (save === 'heart') { ctx.strokeStyle = `rgba(${c},.85)`; ctx.lineWidth = r * .22; ctx.globalAlpha = o * .55; ctx.beginPath(); ctx.ellipse(x, y, r * 2, r * .5, -.35, Math.PI, TAU); ctx.stroke(); }
+      if (save === 'near') { ctx.strokeStyle = `rgba(${c},.85)`; ctx.lineWidth = r * .22; ctx.globalAlpha = o * .55; ctx.beginPath(); ctx.ellipse(x, y, r * 2, r * .5, -.35, Math.PI, TAU); ctx.stroke(); }
       press2(marbles[i] || beads[i], x, y, r / .62, o);
-      if (save === 'heart') { ctx.globalAlpha = o * .9; ctx.beginPath(); ctx.ellipse(x, y, r * 2, r * .5, -.35, 0, Math.PI); ctx.stroke(); }
+      if (save === 'near') { ctx.globalAlpha = o * .9; ctx.beginPath(); ctx.ellipse(x, y, r * 2, r * .5, -.35, 0, Math.PI); ctx.stroke(); }
       if (save === 'branch') press2(marbles[i] || beads[4], x + cos(clock * .9) * r * 2, y + sin(clock * .9) * r * .7, r * .55, o);
       ctx.globalCompositeOperation = 'lighter'; press2(flare, x - r * .3, y - r * .35, r * (1.7 + 4 * up[i]) * (1 - .6 * min(1, puffed)), o * (.4 + .3 * sin(clock * .8 + i * 2) + .5 * up[i])); ctx.globalCompositeOperation = 'source-over';
     });
@@ -776,7 +779,10 @@
     const hs = sin(headYaw), hc = cos(headYaw), ps = sin(headPitch), pc = cos(headPitch), sy = sin(yaw), cyw = cos(yaw), sp = sin(.2), cp = cos(.2); let t; y -= .1; z -= .3; t = y * pc - z * ps; z = y * ps + z * pc; y = t + .1; t = x * hc + z * hs; z = z * hc - x * hs + .3; x = t; t = x * cyw + z * sy; z = z * cyw - x * sy; x = t; t = y * cp - z * sp; z = y * sp + z * cp; const f = 5 / (5 - z) * S; return [cx + x * f, cy - t * f];
   }
   const lum = new Float32Array(COUNT), hue = new Float32Array(COUNT), film = new Float32Array(COUNT);
-  function draw() {
+  function draw() {      // everything is drawn through the same lens, so its orbits come closer with it
+    if (close < .002) return drawn(); const far_ = [S, cx, cy], e = close * close * (3 - 2 * close), slim = W < 760; S *= 1 + (slim ? .08 : .62) * e; if (!slim) cy += (H * .5 + .3 * S - cy) * e; drawn(); [S, cx, cy] = far_;      // on a phone there is only room to turn around
+  }
+  function drawn() {
     paintSky();
     ctx = backCtx; ctx.clearRect(0, 0, W, H);
     heavens();
@@ -843,10 +849,10 @@
     }
     // close the pores: a cell that nobody owns, or through which something further back can be seen, borrows from the
     // cells at both sides of it, at most two apart, so the space between the legs and beside the ears stays open
-    const sides = [[-1, 1], [-cols, cols], [-1, 2], [1, -2], [-cols, cols * 2], [cols, -cols * 2]];
-    for (let pass = moving ? 1 : 3, more = true; pass-- && more;) {
+    const sides = [[-1, 1], [-cols, cols], [-1, 2], [1, -2], [-cols, cols * 2], [cols, -cols * 2]]; if (close > .2) sides.push([-1, 3], [1, -3], [-cols, cols * 3], [cols, -cols * 3], [-2, 2]);      // seen from near, the same points lie farther apart
+    for (let pass = moving ? 1 : close > .2 ? 5 : 3, more = true; pass-- && more;) {
       more = false;
-      for (let at = cols * 2; at < owner.length - cols * 2; at++) {
+      for (let at = cols * 3; at < owner.length - cols * 3; at++) {
         const z = owner[at] < 0 ? -9 : moving ? 9 : depth[at] + .3; if (!(depth[at - 1] > z || depth[at + 1] > z || depth[at - cols] > z || depth[at + cols] > z)) continue;
         for (const [p, q] of sides) { const a = at + p, b = at + q; if (depth[a] > z && depth[b] > z) { const from = depth[a] < depth[b] ? a : b; owner[at] = owner[from]; depth[at] = depth[from]; more = true; break; } }
       }
@@ -857,7 +863,7 @@
     look(there, coming || turned < 0 ? lid * (1 - soft(.1, .75, joy)) : 1, joy > .15, gx, gy); if (there > .01) blushed(there);
     // the gaps of its eyes are filled with dark, first of all, so they stay eyes whatever shines behind the cat
     let hollow = queued; const dark = (at, d = 1) => { if (hollow < queued0) { queue[hollow] = (at % cols + .5) * cw + ux[at]; queue[hollow + 1] = (Math.floor(at / cols) + .5) * ch + uy[at]; queue[hollow + 4] = .62 * seen[owner[at]] * d ** 1.5; hollow += FIELDS; } };
-    if (gl && there > .01) for (let i = 0; i < 300; i++) put(0, 0, DOT, 0, 0, ch * 3.1, -9, 0); const queued0 = queued;
+    if (gl && there > .01) for (let i = 0; i < 300 + 900 * close; i++) put(0, 0, DOT, 0, 0, ch * 3.1, -9, 0); const queued0 = queued;
     {
       const calm = !moving && !still && clock - drawnAt < .2, keep = Math.exp(-(clock - drawnAt) / .07); drawnAt = clock;
       for (let at = 0; at < owner.length; at++) {
@@ -878,7 +884,7 @@
           const d = iris[at], g = gleam[at], hole = d * (1 - g); if (hole > .01) dark(at, hole); fur = max(1 - d, g); l += (1 - l) * g; film[i] *= 1 - g; if (fur < .015) continue; k = SKIN;
         }
         if (k === HOLE) { dark(at); continue; }
-        const tint = k === TINT ? 1 : gl ? blush : Math.round(blush), a = seen[i] * fur * hold[at];
+        const tint = k === TINT ? 1 : gl ? blush : Math.round(blush), a = seen[i] * fur * hold[at] * (1 - close * soft(.8, .97, at / cols / rows));
         if (seen[i] < 1) l *= .25 + .75 * seen[i];            // characters grow in: a dot, a dash, a full letter
         const c = at % cols, w = Math.floor(at / cols), g = used && abs(l * RAMP.length - kept[o] - .5) < .7 ? kept[o] : min(RAMP.length - 1, Math.floor(l * RAMP.length));
         if (l > .5 && (c + w) % 2) put((c + .5) * cw + ux[at], (w + .5) * ch + uy[at], DOT, tint, (l - .4) * .13 * a, ch * 6.5, hue[i], min(1, film[i] + .35));
@@ -886,7 +892,7 @@
         const up = (water - w) * ch;              // the same characters again, upside down in the water
         if (up > -ch * 3 && up < S * 1.5 && a > .5) {
           const down = up * .5, f = 1 - max(0, up) / (S * 1.5);
-          if ((water - w) % 2 === 0) put((c + .5) * cw + sin(down * .16 - clock * 2.2) * (1 + down * .06), floor + down + ch, g, tint, (.12 + .4 * l) * f * f * .75 * a, ch * 1.5, hue[i] + .15, min(1, film[i] + .3));
+          if ((water - w) % 2 === 0) put((c + .5) * cw + sin(down * .16 - clock * 2.2) * (1 + down * .06), floor + down + ch, g, tint, (.12 + .4 * l) * f * f * .75 * a * (1 - min(1, close * 1.6)), ch * 1.5, hue[i] + .15, min(1, film[i] + .3));
         }
       }
     }
@@ -962,10 +968,10 @@
         if (n < text.length) typing = requestAnimationFrame(go);
       })();
     };
-    const on = () => { clearTimeout(back); if (root.dataset.save !== a.dataset.save) spell(); moved = clock; show(a.dataset.save); root.dataset.save = a.dataset.save; };
-    const off = () => { clearTimeout(back); back = setTimeout(() => { moved = clock; show('cat'); delete root.dataset.save; }, 220); };
-    a.addEventListener('pointerenter', on); a.addEventListener('focus', on);
-    a.addEventListener('pointerleave', off); a.addEventListener('blur', off);
+    const on = () => { clearTimeout(back); if (root.dataset.save !== a.dataset.save) spell(); moved = clock; turnTo(a.dataset.save); root.dataset.save = a.dataset.save; };
+    const off = () => { clearTimeout(back); back = setTimeout(() => { moved = clock; turnTo('cat'); delete root.dataset.save; }, 220); };
+    let soon = 0; a.addEventListener('pointerenter', () => { clearTimeout(back); clearTimeout(soon); soon = setTimeout(on, 80); }); a.addEventListener('focus', on);      // a pointer that only crosses an entry on its way to another one changes nothing
+    a.addEventListener('pointerleave', () => { clearTimeout(soon); off(); }); a.addEventListener('blur', off);
     a.addEventListener('keydown', e => {
       const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
       if (d) { e.preventDefault(); links[(i + d + links.length) % links.length].focus(); }
@@ -998,7 +1004,7 @@
   addEventListener('resize', () => { resize(); draw(); });
 
   // for works-toys.js, which keeps its toys in MERUW.extra: whether the opening is over, a new picture, and that the menu has changed
-  window.MERUW.visit = { lit: () => !hush(), paint() { aim(); draw(); }, room() { clearTimeout(back); show('cat'); delete root.dataset.save; moved = clock; measure(); } };
+  window.MERUW.visit = { lit: () => !hush(), paint() { aim(); draw(); }, room() { clearTimeout(back); turnTo('cat'); delete root.dataset.save; moved = clock; measure(); } };
   window.MERUW.awake = true; const start = () => { if (started) return; started = true; run(); wake(); };
   start();
 })();

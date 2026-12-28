@@ -43,11 +43,13 @@
     const s = abs(x);
     let d = egg(x, y, z, 0, -.34, -.3, .76, .6, .98);
     d = smin(d, egg(s, y, z, .26, -.82, .62, .17, .12, .26), .14);
+    // the tail grows out of the back, comes around the side and ends beside the paw
+    d = smin(d, taper(x, y, z, .12, -.56, -.98, .36, -.78, -1.06, .17, .13), .16);
     const tail = min(
-      taper(x, y, z, .25, -.8, -1.2, .82, -.82, -.7, .12, .12),
-      taper(x, y, z, .82, -.82, -.7, .92, -.82, .05, .12, .11),
-      taper(x, y, z, .92, -.82, .05, .66, -.82, .62, .11, .08));
-    return smin(d, tail, .05);
+      taper(x, y, z, .36, -.78, -1.06, .7, -.8, -.66, .13, .13),
+      taper(x, y, z, .7, -.8, -.66, .78, -.82, .05, .13, .115),
+      taper(x, y, z, .78, -.82, .05, .58, -.83, .6, .115, .08));
+    return smin(d, tail, .12);
   };
   const EX = .31, EY = .37;                       // where the cat's eyes are
   const MODELS = {
@@ -67,11 +69,6 @@
       size: 1.02,
       sdf: (x, y, z) => min(ball(x, y, z, 0, .28, 0, .82), smin(drum(x, y, z, -.92, .56, .08), taper(x, y, z, 0, -.85, 0, 0, -.5, 0, .4, .3), .12)),
       kind: (x, y, z) => y > -.42 && sin(5 * x + 4 * y + 2 * sin(3 * z)) * cos(4 * z - 3 * y + x) > .42 ? TINT : SKIN
-    },
-    heart: {
-      size: 1.04, tilt: -.1,
-      sdf: (x, y, z) => { const s = abs(x); return smin(taper(s, y, z * 1.35, 0, -.92, 0, .4, .3, 0, .07, .53), ball(s, y, z * 1.35, .43, .36, 0, .5), .1) * .8; },
-      kind: () => SKIN
     },
     branch: {
       size: 1,
