@@ -32,8 +32,9 @@
     cloud: { w: 13, h: 11, long: 2, draw({ dot, put }, t) {
       put(CLOUD, 0, 0); if (t === null) return dot(6, 8, true), dot(6, 9, true); [[3, .5], [6, 0], [10, 1.1]].forEach(([x, late], i) => { const y = 6 + floor((t * 9 + 2 - late * 4) % 6); if (t > late * .4 && y < 11) { dot(x, y, i === 1); if (y < 10) dot(x, y + 1, i === 1); } });
     } },
-    // two notes, one after the other
-    notes: { w: 11, h: 12, long: 2, draw({ dot, put }, t) {
+    // two notes, one after the other. While a song plays (see now.js) they hop instead, twice and a rest, and the second time a small one gets loose
+    notes: { w: 11, h: 12, long: 2, over: 8, side: 5, dance: 1.7, draw({ dot, put, at: move }, t, done, kept) {
+      if (kept) { const k = t % .85 / .5, hop = t < 1.35 && k < 1 ? round(16 * k * (1 - k)) : 0, up = t - .95, lean = hop ? t < .85 ? 0 : 1 : -1; if (up > 0 && up < .7) { const y = -round(1 + up * 9), x = 12 + round(up * 3); if (up < .5) { dot(x + 1, y - 2, true); dot(x + 1, y - 1, true); } dot(x + 1, y, true); if (up < .5) dot(x, y, true); } move(0, -hop); if (lean >= 0) t = lean / 4 + .01; else t = null; }
       const at = i => t === null ? 0 : floor(t * 4) % 2 === i ? -1 : 0, a = 3 + at(0), b = 1 + at(1); for (let x = 3; x < 11; x++) { const y = round(a + (b - a) * (x - 3) / 7); dot(x, y); dot(x, y + 1); } for (let y = a; y < a + 7; y++) dot(3, y); for (let y = b; y < b + 7; y++) dot(10, y);
       put(['.##', '###', '##.'], 1, a + 6); put(['.##', '###', '##.'], 8, b + 6, true);
     } },
@@ -76,11 +77,12 @@
   };
 
   for (const span of document.querySelectorAll('[data-mark]')) {
-    const mark = MARKS[span.dataset.mark]; if (!mark) continue; const cv = document.createElement('canvas'), g = cv.getContext('2d'), k = devicePixelRatio || 1, cell = max(1, round((+span.dataset.cell || 2) * k)) / k; let t0 = 0, timer = 0;
-    cv.width = mark.w; cv.height = mark.h; cv.style.width = mark.w * cell + 'px'; cv.style.height = mark.h * cell + 'px'; span.setAttribute('aria-hidden', 'true'); span.append(cv);
-    function draw(t) { const ink = getComputedStyle(span).color, dot = (x, y, rose) => { g.fillStyle = rose ? ROSE : ink; g.fillRect(x, y, 1, 1); }, put = (rows, x, y, rose) => rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] !== '.') dot(x + i, y + j, rose || row[i] === 'o'); }), hole = (x, y) => g.clearRect(x, y, 1, 1), box = (x, y, w, h) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) dot(x + i, y + j); }; g.clearRect(0, 0, mark.w, mark.h); mark.draw({ dot, put, hole, box }, t, span.hasAttribute('data-done')); }
-    function step() { const t = (performance.now() - t0) / 1000, on = t < mark.long; draw(on ? t : null); timer = on ? setTimeout(step, BEAT) : 0; }
+    const mark = MARKS[span.dataset.mark]; if (!mark) continue; const cv = document.createElement('canvas'), g = cv.getContext('2d'), k = devicePixelRatio || 1, cell = max(1, round((+span.dataset.cell || 2) * k)) / k; let t0 = 0, timer = 0, kept = false;
+    const over = mark.over || 0, side = mark.side || 0; cv.width = mark.w + side; cv.height = mark.h + over; cv.style.width = cv.width * cell + 'px'; cv.style.height = cv.height * cell + 'px'; if (over) cv.style.margin = `${-over * cell}px ${-side * cell}px 0 0`; span.setAttribute('aria-hidden', 'true'); span.append(cv);
+    function draw(t) { const ink = getComputedStyle(span).color, dot = (x, y, rose) => { g.fillStyle = rose ? ROSE : ink; g.fillRect(x, y, 1, 1); }, put = (rows, x, y, rose) => rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] !== '.') dot(x + i, y + j, rose || row[i] === 'o'); }), hole = (x, y) => g.clearRect(x, y, 1, 1), box = (x, y, w, h) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) dot(x + i, y + j); }; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.translate(0, over); mark.draw({ dot, put, hole, box, at: (x, y) => g.translate(x, y) }, t, span.hasAttribute('data-done'), kept && t !== null); }
+    function step() { let t = (performance.now() - t0) / 1000; const on = kept || t < mark.long; if (kept) t %= mark.dance || mark.long; draw(on ? t : null); timer = on ? setTimeout(step, BEAT) : 0; }
     const play = () => { if (still || timer) return; t0 = performance.now(); step(); };
+    span.keep = on => { if (on === kept) return; kept = on; clearTimeout(timer); timer = 0; draw(null); if (on) play(); };      // the gesture does not stop while `on`
     draw(null); addEventListener('light', () => { if (!timer) requestAnimationFrame(() => draw(null)); }); const near = span.closest('a, section, main') || span; near.addEventListener('pointerenter', play); near.addEventListener('focus', play); span.addEventListener('mark', () => { clearTimeout(timer); timer = 0; draw(null); play(); }); new IntersectionObserver(([e], me) => { if (e.isIntersecting) { me.disconnect(); setTimeout(play, 350 + (+span.dataset.late || 0)); } }, { threshold: 1, rootMargin: '0px 0px -12% 0px' }).observe(span);
   }
 })();
