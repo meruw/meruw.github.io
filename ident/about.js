@@ -25,10 +25,20 @@
   }
 
   // ---- the address ----
-  // Opening a mail program is a surprise for whoever has none: a click takes the address along instead.
-  const mine = document.querySelector('.mine'), copy = document.querySelector('.copy'); let told = 0;
-  async function take(e) { if (!navigator.clipboard || e.ctrlKey || e.metaKey) return; e.preventDefault(); try { await navigator.clipboard.writeText('hello@meruw.dev'); } catch { return void (location.href = mine.href); } copy.textContent = 'Copied'; clearTimeout(told); told = setTimeout(() => { copy.textContent = 'Copy it'; }, 2600); }
-  copy.setAttribute('aria-live', 'polite'); for (const q of [mine, copy]) q.addEventListener('click', take);
+  // Opening a mail program is a surprise for whoever has none: a click takes the address along instead. The address itself
+  // says so, in its own size: its letters roll over into the notice, its envelope into a tick, and a moment later they roll back.
+  const mine = document.querySelector('.mine'), word = mine.querySelector('.word'), mark = mine.querySelector('.mark-at'), aloud = mine.parentNode.querySelector('[role=status]'), address = word.textContent; let now = address, told = 0, turn = 0;
+  const letters = (text, from, to) => [...text].map((c, i) => { const el = document.createElement('i'); el.textContent = c; el.animate([{ transform: `translateY(${from}em)` }, { transform: `translateY(${to}em)` }], { duration: 460, delay: i * 14, easing: 'cubic-bezier(.3, .7, .2, 1)', fill: 'both' }); return el; });
+  function say(text) {
+    if (text === now) return; const old = now, x = mark.offsetLeft, done = text !== address, me = ++turn; now = text; word.textContent = text; aloud.textContent = done ? text : ''; mine.classList.toggle('told', done); mark.toggleAttribute('data-done', done); mark.dispatchEvent(new Event('mark')); if (still) return;
+    mark.animate([{ transform: `translateX(${x - mark.offsetLeft}px)` }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.3, .7, .2, 1)' });
+    const gone = document.createElement('span'); gone.className = 'gone'; gone.append(...letters(old, 0, -1.3)); word.replaceChildren(...letters(text, 1.3, 0), gone); word.style.clipPath = 'inset(-.12em -100vw)';
+    setTimeout(() => { if (turn === me) { word.textContent = text; word.style.clipPath = ''; } }, 480 + 14 * Math.max(old.length, text.length));
+  }
+  mine.addEventListener('click', async e => {
+    if (!navigator.clipboard || e.ctrlKey || e.metaKey) return; e.preventDefault(); try { await navigator.clipboard.writeText(address); } catch { return void (location.href = mine.href); }
+    say('Copied to clipboard'); clearTimeout(told); told = setTimeout(say, 3000, address);
+  });
 
   // ---- the way in ----
   // From the home page the water is already there: its picture is behind this page (see the head of it, and dither.js), and

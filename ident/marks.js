@@ -19,7 +19,7 @@
   const STEM = ['...#...', '.#.#...', '.###.#.', '...###.', '...#...'], OPEN = ['.##.##.', '#######', '.##o##.', '#######', '.##.##.', ...STEM], HALF = ['.......', '..#.#..', '.##o##.', '..#.#..', '.......', ...STEM], BUD = ['.......', '.......', '...o...', '...#...', '...#...', ...STEM];
   const YARN = ['..####..', '.######.', '###.####', '##.###.#', '#.###.##', '####.###', '.##.###.', '..####..'], ROLLED = ['..####..', '.###.##.', '########', '#.###.##', '##.###.#', '###.####', '.####.#.', '..####..'];
   const WINGS = ['##.....##', '###...###', '####.####', '.###o###.', '..##.##..', '.###.###.', '.##...##.'], FOLDED = ['.........', '..#...#..', '..##.##..', '...#o#...', '...#.#...', '..##.##..', '..#...#..'];
-  const LETTER = ['###########', '#.#######.#', '##.#####.##', '###.###.###', '####.o.####', '###########', '###########', '###########'], TORN = ['.....#.....', '....#.#....', '...#...#...', '##.......##', '###.....###', '####...####', '#####o#####', '###########', '###########', '###########', '###########'];
+  const LETTER = ['###########', '#.#######.#', '##.#####.##', '###.###.###', '####.o.####', '###########', '###########', '###########'], TORN = ['.....#.....', '....#.#....', '...#...#...', '##.......##', '###.....###', '####...####', '#####o#####', '###########', '###########', '###########', '###########'], TICK = ['.........#o', '........###', '.......###.', '##....###..', '###..###...', '.######....', '..####.....', '...##......'];
 
   // Each one: its width and height in squares, how long its gesture takes, and how it looks at a moment of it (null at rest).
   // `put(picture, x, y)` lays rows of squares down, `dot(x, y)` one of them; the third argument makes it the rose one.
@@ -71,16 +71,16 @@
     wings: { w: 9, h: 7, long: 1.1, draw({ put }, t) { put(t !== null && floor(t * 7) % 2 === 0 && t < 1 ? FOLDED : WINGS, 0, 0); } },
     // the picture of now slides over the one of before
     before: { w: 10, h: 8, long: 1.3, draw({ box, hole, dot }, t) { const k = t === null ? 0 : round(sin(min(1, t / 1.2) * 3.14) * 3); box(0, 0, 7, 6); for (let y = 1; y < 5; y++) for (let x = 1; x < 6; x++) hole(x, y); for (let y = 1 - k; y < 8 - k; y++) for (let x = 2 - k; x < 10 - k; x++) if (x >= 0 && y >= 0) hole(x, y); box(3 - k, 2 - min(k, 2), 7, 6); dot(8 - k, 3 - min(k, 2), true); } },
-    // it opens for a moment
-    letter: { w: 11, h: 11, long: 1.2, draw({ put }, t) { if (t !== null && t > .15 && t < 1) put(TORN, 0, 0); else put(LETTER, 0, 3); } }
+    // it opens for a moment; and once the address is copied it is a tick, drawn from left to right
+    letter: { w: 11, h: 11, long: 1.2, draw({ put }, t, done) { if (done) put(TICK.map(row => row.slice(0, t === null ? 11 : floor(t * 28))), 0, 3); else if (t !== null && t > .15 && t < 1) put(TORN, 0, 0); else put(LETTER, 0, 3); } }
   };
 
   for (const span of document.querySelectorAll('[data-mark]')) {
     const mark = MARKS[span.dataset.mark]; if (!mark) continue; const cv = document.createElement('canvas'), g = cv.getContext('2d'), k = devicePixelRatio || 1, cell = max(1, round((+span.dataset.cell || 2) * k)) / k; let t0 = 0, timer = 0;
     cv.width = mark.w; cv.height = mark.h; cv.style.width = mark.w * cell + 'px'; cv.style.height = mark.h * cell + 'px'; span.setAttribute('aria-hidden', 'true'); span.append(cv);
-    function draw(t) { const ink = getComputedStyle(span).color, dot = (x, y, rose) => { g.fillStyle = rose ? ROSE : ink; g.fillRect(x, y, 1, 1); }, put = (rows, x, y, rose) => rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] !== '.') dot(x + i, y + j, rose || row[i] === 'o'); }), hole = (x, y) => g.clearRect(x, y, 1, 1), box = (x, y, w, h) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) dot(x + i, y + j); }; g.clearRect(0, 0, mark.w, mark.h); mark.draw({ dot, put, hole, box }, t); }
+    function draw(t) { const ink = getComputedStyle(span).color, dot = (x, y, rose) => { g.fillStyle = rose ? ROSE : ink; g.fillRect(x, y, 1, 1); }, put = (rows, x, y, rose) => rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] !== '.') dot(x + i, y + j, rose || row[i] === 'o'); }), hole = (x, y) => g.clearRect(x, y, 1, 1), box = (x, y, w, h) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) dot(x + i, y + j); }; g.clearRect(0, 0, mark.w, mark.h); mark.draw({ dot, put, hole, box }, t, span.hasAttribute('data-done')); }
     function step() { const t = (performance.now() - t0) / 1000, on = t < mark.long; draw(on ? t : null); timer = on ? setTimeout(step, BEAT) : 0; }
     const play = () => { if (still || timer) return; t0 = performance.now(); step(); };
-    draw(null); addEventListener('light', () => { if (!timer) requestAnimationFrame(() => draw(null)); }); const near = span.closest('a, section, main') || span; near.addEventListener('pointerenter', play); near.addEventListener('focus', play); new IntersectionObserver(([e], me) => { if (e.isIntersecting) { me.disconnect(); setTimeout(play, 350 + (+span.dataset.late || 0)); } }, { threshold: 1, rootMargin: '0px 0px -12% 0px' }).observe(span);
+    draw(null); addEventListener('light', () => { if (!timer) requestAnimationFrame(() => draw(null)); }); const near = span.closest('a, section, main') || span; near.addEventListener('pointerenter', play); near.addEventListener('focus', play); span.addEventListener('mark', () => { clearTimeout(timer); timer = 0; draw(null); play(); }); new IntersectionObserver(([e], me) => { if (e.isIntersecting) { me.disconnect(); setTimeout(play, 350 + (+span.dataset.late || 0)); } }, { threshold: 1, rootMargin: '0px 0px -12% 0px' }).observe(span);
   }
 })();
