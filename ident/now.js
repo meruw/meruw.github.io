@@ -1,9 +1,9 @@
 /* meruw.dev: what is playing, behind the mark beside "Music" on the about page.
  *
  * While a song plays on the PC of the owner, the two notes of the mark hop. Whoever goes over them finds its name in place of the
- * paragraph, beside a small record and a cat. When nothing plays the notes rest, the cat dozes, and the name is that of the last
- * one. When nobody answers, the mark is just a mark. The name comes from a small mailbox,
- * where a program on the PC leaves it.
+ * paragraph, beside a small record and a cat, in the colours of a rainbow that goes by while its letters hop too. When nothing plays
+ * the notes rest, the cat dozes, and the name is that of the last one, in plain ink. When nobody answers, the mark is just a mark.
+ * The name comes from a small mailbox, where a program on the PC leaves it.
  */
 (function () {
   'use strict';
@@ -36,12 +36,19 @@
   }
 
   // ---- its name ----
-  // the letters come up from under their line, as those of the address do; the words stay whole, so that nothing jumps
+  // the letters come up from under their line, as those of the address do; the words stay whole, so that nothing jumps. Each letter knows
+  // its place, for the rainbow of the page; those that are written joined, as in Arabic, stay together
+  const APART = /(\s+|[\p{scx=Han}\p{scx=Hira}\p{scx=Kana}]\p{M}*)/u;      // where a line may break: at a space, and around every letter of Chinese and Japanese
+  const cut = q => /\p{Script=Arabic}/u.test(q) ? [q] : Intl.Segmenter ? Array.from(new Intl.Segmenter().segment(q), p => p.segment) : [...q];
   function write(words) {
-    if (still) return void (name.textContent = words); let i = 0; name.replaceChildren(...words.split(/(\s+)/).map(word => { if (!word.trim()) return ' '; const el = document.createElement('i'); for (const c of word) { const q = make('i', el); q.textContent = c; q.animate([{ transform: 'translateY(1.25em)' }, { transform: 'none' }], { duration: 480, delay: 90 + min(i++, 40) * 15, easing: 'cubic-bezier(.3, .7, .2, 1)', fill: 'backwards' }); } return el; }));
+    let i = 0; name.style.setProperty('--n', max(9, [...words].length)); name.replaceChildren(...words.split(APART).filter(Boolean).map(word => { if (!word.trim()) return ' '; const el = document.createElement('i'); for (const c of cut(word)) { const q = make('i', el); q.textContent = c; q.style.setProperty('--i', i); if (still) { i++; continue; } q.animate([{ transform: 'translateY(1.25em)' }, { transform: 'none' }], { duration: 480, delay: 90 + min(i++, 40) * 15, easing: 'cubic-bezier(.3, .7, .2, 1)', fill: 'backwards' }); } return el; })); trim();
   }
+  // a long name is cut at its third line, and the letters that are left out must not hop into sight
+  function trim() { const end = name.offsetTop + name.clientHeight - 12, all = Array.from(name.querySelectorAll('i i'), q => [q, q.offsetTop > end]); for (const [q, out] of all) q.style.visibility = out ? 'hidden' : ''; }
+  // from the rainbow to the ink and back, without a jump
+  function tint() { const on = song.now; if (line.classList.contains('on') === on) return; const from = Array.from(name.querySelectorAll('i i'), q => { const { color, translate, rotate } = getComputedStyle(q); return [q, { color, translate, rotate }]; }); line.classList.toggle('on', on); if (!still) for (const [q, was] of from) q.animate([was], { duration: 700, easing: 'ease-out' }); }
   const says = () => song.now ? 'rn listening to' : 'paused on';
-  function fill() { line.href = song.url; line.setAttribute('aria-label', `${says()} ${song.name}, by ${song.by}. It opens ${song.from === 'soundcloud' ? 'SoundCloud' : 'Spotify'}.`); when.textContent = says(); by.textContent = 'by ' + song.by; write(song.name); }
+  function fill() { line.href = song.url; line.setAttribute('aria-label', `${says()} ${song.name}, by ${song.by}. It opens ${song.from === 'soundcloud' ? 'SoundCloud' : 'Spotify'}.`); when.textContent = says(); by.textContent = 'by ' + song.by; line.classList.toggle('on', song.now); write(song.name); }
   function show(on) {
     clearTimeout(leaving); on = on && !!song; if (on === open) return; open = on; clearTimeout(shut); mark.setAttribute('aria-expanded', String(on)); if (!on) { section.classList.remove('plays'); shut = setTimeout(() => { line.hidden = true; }, 300); return; }
     line.hidden = false; line.style.top = text.offsetTop + 'px'; fill(); fresh = true; if (!stage) stage = M.stage(box, { rate: 20, tall: w => w * .46 | 0, draw }); else stage.again(); line.offsetWidth; section.classList.add('plays');
@@ -49,7 +56,7 @@
   function hear(q) {
     q = q && typeof q.name === 'string' && q.name && typeof q.by === 'string' && HOMES.some(h => String(q.url).startsWith(h)) ? q : null; const same = q && song && q.url === song.url; if (same && q.now === song.now || !q && !song) return;
     song = q; if (mark.keep) mark.keep(!!(song && song.now)); mark.classList.toggle('knows', !!song); for (const [k, v] of [['role', 'button'], ['tabindex', '0'], ['aria-label', 'What I am listening to'], ['aria-expanded', String(open)]]) if (song) mark.setAttribute(k, v); else mark.removeAttribute(k); if (song) mark.removeAttribute('aria-hidden'); else mark.setAttribute('aria-hidden', 'true');
-    if (!open) return; if (!song) return show(false); if (same) when.textContent = says(); else fill(); if (still) { fresh = true; stage.again(); }
+    if (!open) return; if (!song) return show(false); if (same) { when.textContent = says(); line.setAttribute('aria-label', line.getAttribute('aria-label').replace(/^(rn listening to|paused on)/, says())); tint(); } else fill(); if (still) { fresh = true; stage.again(); }
   }
   async function ask() {
     clearTimeout(timer); if (!seen || document.hidden) return; try { const r = await fetch(where, { signal: AbortSignal.timeout(6000) }); hear(r.ok ? await r.json() : null); } catch { hear(null); } clearTimeout(timer); timer = setTimeout(ask, EVERY);
@@ -59,5 +66,5 @@
   const later = () => { clearTimeout(leaving); leaving = setTimeout(show, 220, false); }; let mouse = false;
   for (const el of [mark, line]) { el.addEventListener('pointerenter', e => { mouse = e.pointerType === 'mouse'; if (mouse) show(true); }); el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') later(); }); el.addEventListener('focus', () => { if (el.matches(':focus-visible')) show(true); }); el.addEventListener('blur', later); }
   mark.addEventListener('click', () => { if (!mouse) show(!open); }); mark.addEventListener('keydown', e => { if (e.key === 'Escape') show(false); }); document.addEventListener('pointerdown', e => { if (open && !mark.contains(e.target) && !line.contains(e.target)) show(false); });
-  new IntersectionObserver(([e]) => { const was = seen; seen = e.isIntersecting; if (seen && !was) ask(); }, { rootMargin: '20% 0px' }).observe(section); document.addEventListener('visibilitychange', ask);
+  new IntersectionObserver(([e]) => { const was = seen; seen = e.isIntersecting; if (seen && !was) ask(); }, { rootMargin: '20% 0px' }).observe(section); document.addEventListener('visibilitychange', ask); addEventListener('resize', () => { if (open) trim(); });
 })();
