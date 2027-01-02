@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   const M = window.MERUW, root = document.documentElement; if (!M || !root.classList.contains('typing')) return;
-  const SPAN = 2.1;
+  const SPAN = 2.1, MOST = matchMedia('(hover: none) and (pointer: coarse)').matches ? 1.25 : 1.5;      // pixels of the water for each one of the page; a phone has less strength
   const SCENE = `precision highp float;
     uniform sampler2D film; uniform vec2 size, from; uniform float T, u, far; uniform vec3 inks[4];
     float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -135,7 +135,7 @@
   warm();
 
   M.ripple = (film, x, y) => {
-    if (gl.isContextLost() || !ready) return null; const W = innerWidth, H = innerHeight, k = Math.min(devicePixelRatio || 1, 1.5); cv.width = Math.round(W * k); cv.height = Math.round(H * k); gl.viewport(0, 0, cv.width, cv.height); gl.useProgram(ring); cv.className = 'ripple';
+    if (gl.isContextLost() || !ready) return null; const W = innerWidth, H = innerHeight, k = Math.min(devicePixelRatio || 1, MOST); cv.width = Math.round(W * k); cv.height = Math.round(H * k); gl.viewport(0, 0, cv.width, cv.height); gl.useProgram(ring); cv.className = 'ripple';
     gl.uniform2f(at.size, cv.width, cv.height); gl.uniform2f(at.from, x / H, y / H); gl.uniform1f(at.far, Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) / H); gl.uniform3fv(at.inks, inks);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, film); 
     return t => {
@@ -149,7 +149,7 @@
   // It comes in over the page's own background, which is the same night without its details.
   // n: shown (0 to 1), hor, ground and under (where the water ends, where the cat will stand, and where the words are mirrored), list, lamp (x, y, reach, strength), box (the picture of the words), type (their left end, width, seconds to write them, letter size), front (0 to 1, how far the star has written), T.
   M.ripple.dusk = n => {
-    if (!evening || !dusk || gl.isContextLost()) return false; const k = Math.min(devicePixelRatio || 1, 1.5), W = Math.round(innerWidth * k), H = Math.round(innerHeight * k); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; gl.viewport(0, 0, W, H); }
+    if (!evening || !dusk || gl.isContextLost()) return false; const k = Math.min(devicePixelRatio || 1, MOST), W = Math.round(innerWidth * k), H = Math.round(innerHeight * k); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; gl.viewport(0, 0, W, H); }
     for (let i = 0; i < 12; i++) { const q = n.list[i] || [0, 0, -1, 1, -1]; touches.set(q.slice(0, 4), i * 4); tone[i] = q[4]; } gl.useProgram(dusk); gl.uniform2f(on.size, W, H); gl.uniform4fv(on.touch, touches); for (const v of ['lamp', 'box', 'type']) gl.uniform4fv(on[v], n[v]); for (const v of ['shown', 'hor', 'ground', 'under', 'front', 'T']) gl.uniform1f(on[v], n[v]);
     gl.uniform3fv(on.veil, veil); gl.uniform3fv(on.inks, inks); gl.uniform1fv(on.tone, tone); gl.uniform1i(on.words, 1); gl.drawArrays(gl.TRIANGLES, 0, 3); return true;
   };

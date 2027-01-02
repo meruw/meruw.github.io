@@ -62,6 +62,7 @@
 
   // ---- the toys ----
   extra.stand = E => {
+    if (asked && !inWorks() && things.every(q => q.up < .004)) { extra.gaze = extra.write = null; return; }      // the menu is up and they are all put away: nothing to measure
     const { S, H, clock } = E, lit = visit().lit(), shown = inWorks() && lit, p = arrange(E), { r: size, spots, room, over, jog } = p; if (!lit) since = performance.now() + 900;      // not over the opening: they come once the place and the cat do
     root.classList.toggle('pulling', shown && over > 0); if (!lit) calmAt = clock + .8; if (inWorks() || clock > calmAt) carve(clamp(round(size * 2.34 / (p.slim ? 2.6 : 3.4)), 26, 60)); pulled += (pull - pulled) * (still ? 1 : .16); reach = size; let any = false; const calm = still ? 0 : 1;
     for (const q of things) {

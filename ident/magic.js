@@ -18,6 +18,7 @@
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const { min, max, abs, hypot, sin, cos, random } = Math;
   const clamp = (v, a, b, c = b) => max(a, min(b, c, v));
+  const pocket = matchMedia('(hover: none) and (pointer: coarse)').matches;      // a phone or a tablet: little strength, and nobody points at anything before touching it
 
   // ---- models, sampled off the main thread by models.js ----
   const EX = .31, EY = .37;                       // where the cat's eyes are, as in models.js
@@ -50,6 +51,7 @@
   let ctx = backCtx;
   let gl = glCv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
   let W = 0, H = 0, cw = 8, ch = 12, cols = 0, rows = 0, depth, owner, S = 0, cx = 0, cy = 0;
+  let every = 1;                                  // the cat of a small window has few characters, and every second point is enough to find them
   let name = 'cat', now = blank, before = now, catness = 1, born = -1;       // born: when the cat began to form
   let clock = 0, bank = 0, last = 0, raf = 0, moved = 0;
   let yaw = -.55, spin = 0, changed = 0, moving = false, night = 0, floor = 0, joy = 0, petted = 0, hand = [0, 0], drag = null, lid = 0, lid2 = 0, blinkAt = 2.5, headYaw = 0, headPitch = 0;
@@ -97,9 +99,9 @@
   const ease = u => u * u * u * (u * (u * 6 - 15) + 10), soft = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
   function weave() {
     const t = clock - born, { P, N } = now;
-    for (let i = 0; i < COUNT; i++) {
+    for (let i = 0; i < COUNT; i += every) {
       if (done[i] === 1) continue;                // landed
-      const j = i * 3, rider = i % 11 === 0, chance = (i * .618034) % 1;
+      const j = i * 3, rider = i % 11 < every, chance = (i * .618034) % 1;
       const u = clamp((t - i / COUNT * RISE - chance * .1) / WEAVE, 0, 1), e = u === 1 ? 1 : ease(u);
       if (!u) continue;
       done[i] = e; seen[i] = soft(.74, 1, e);
@@ -149,7 +151,7 @@
   // The change climbs from the feet up: each point eases from where it was to its match.
   function morph() {
     const span = .95, climb = .5, t = clock - changed, { P, N, Q } = now;
-    for (let i = 0; i < COUNT; i++) {
+    for (let i = 0; i < COUNT; i += every) {
       const e = ease(clamp((t - i / COUNT * climb) / span, 0, 1)), swell = 1 + .07 * sin(Math.PI * e), j = i * 3;
       done[i] = e; seen[i] = seen0[i] + (1 - seen0[i]) * e;
       pos[j] = (pos0[j] + (P[j] - pos0[j]) * e) * swell;
@@ -237,7 +239,7 @@
     motes = motes.filter(m => (m.t += STEP) < m.life); if (line.front > .3 && random() < .04) { const q = dots[Math.floor(random() * near(clamp(line.front - .25, 0, 1)))]; if (q) sparks.push({ x: q[0], y: q[1], vx: 0, vy: 0, r: 3 + random() * 6, t: 0, life: .35 + random() * .4 }); }
     while (line.plan.length && t >= line.plan[0].at) { const q = line.plan.shift(); q.t = clock; steps.push(q); if (!q.last) burst(q.x, q.y - 2, 4, .6); }
     // the ring does not open on a place that is not ready yet: on a slow machine the bubble waits for it a little
-    if (!cache.cat || R && !R.ready() && t < LEAP + 2 || den.su && !den.su.awake() && !den.su.dead() && t < LEAP + 5) return; if (touch || t >= LEAP) enter();
+    if (!cache.cat || R && !R.ready() && t < LEAP + 2 || den.su && !(den.planted && den.su.awake()) && !den.su.dead() && t < LEAP + 5) return; if (touch || t >= LEAP) enter();
   }
   function enter() {
     const [x, y] = touch || line.from; wake_ = wake_.slice(-14); if (dusky && gl) {
@@ -296,12 +298,14 @@
   // A place with everything that belongs to it. The cat lives in `den`; the others wait in bubbles, see below.
   const { PLACES, SCENES, air } = window.MERUW.air, typed = root.classList.contains('typing') && !still, dreams = window.MERUW.dreams;
   function found(dress, forced) {
-    const cv = layer(), sgl = cv.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: true }), place = (PLACES[dress.theme.name] || PLACES['Opal tide']).slice(); if (SCENES.includes(forced)) place[0] = forced;
+    const cv = layer(); if (!W) { const k = pocket ? .8 : 1; cv.width = Math.ceil(innerWidth * k); cv.height = Math.ceil(innerHeight * k); }      // its size comes first: once the shaders are being compiled, a new one would have to wait for them
+    const sgl = cv.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: true }), place = (PLACES[dress.theme.name] || PLACES['Opal tide']).slice(); if (SCENES.includes(forced)) place[0] = forced;
     const w = { dress, place, cv, gl: sgl, su: sgl && air(sgl, innerWidth < 760 ? 3200 : 7000, SCENES.indexOf(place[0]), place[4]), hues: null, ink: null, inks: new Float32Array(18), col: { skin: dress.vars['--fg'], tint: dress.vars['--tint'] }, spot: [0, 0, 1], woven: false, brewing: null, gathered: 0, awoke: -1, how: window.MERUW.birth.HOW[place[0]] || 0, birth: null };
     cv.addEventListener('webglcontextlost', () => noSky(w)); return w;
   }
   const noSky = w => { w.su = null; w.cv.remove(); if (w === den) document.body.style.background = ''; };
-  let den = found({ theme: window.MERUW.theme, vars: window.MERUW.vars }, asks.get('scene')), bright = 0, shore = 0, fidelity = 1, dawn = 0, dreaming = 0;
+  let den = found({ theme: window.MERUW.theme, vars: window.MERUW.vars }, asks.get('scene')), bright = 0, shore = 0, fidelity = pocket ? .8 : 1,      // a phone begins with fewer pixels, and gets them all if it can
+     dawn = 0, dreaming = 0;
   const rings = [], ringBuf = new Float32Array(12);
   // ---- its colours ----
   const light = c => .2126 * c[0] ** 2.2 + .7152 * c[1] ** 2.2 + .0722 * c[2] ** 2.2;
@@ -314,7 +318,7 @@
     const rich = c.map(v => (v / m) ** (1 + .9 * (1 - (L / l0) ** .45)));
     return rich.map(v => min(1, v * (L / light(rich)) ** (1 / 2.2)));
   }
-  let ringed = null, beatAt = 7;      // the six TINTS now, always drifting to the selected save's
+  let turn_ = 0, ringed = null, beatAt = 7;      // the six TINTS now, always drifting to the selected save's
   const PAGES = { cat: 0, pencil: 1, orb: 2, near: 3, branch: 4 };
   function aim() {
     for (const w of guest ? [den, guest] : [den]) {
@@ -337,6 +341,7 @@
     if (den.su && den.su.dead()) noSky(den); const { su, awoke } = den; if (!su) return;
     if (awoke < 0) { if (!su.awake()) return su.wait(den.inks); den.awoke = clock; if (!still && !dusky && !(den.birth && clock - den.birth.t < .3)) den.birth = begin(cx, floor, false); } bright = dusky ? 1 : dawn; if (!still && den.awoke > .1 && !dusky) bright = dawn = min(dawn, soft(0, 2.4, clock - den.awoke));      // under the dusk the place is already lit; a sky that comes late still comes slowly
     for (let i = 0; i < 4; i++) { const q = rings[i]; ringBuf[i * 3] = q ? q.x / H : 0; ringBuf[i * 3 + 1] = q ? q.y / H : 0; ringBuf[i * 3 + 2] = q ? clock - q.t : -1; }
+    if (pocket && !still && (turn_ = (turn_ + 1) % (hush() ? 6 : 2))) return;      // what is behind the cat moves slowly: on a phone every second picture is enough for it, and hardly any while the night still covers it
     const asp = W / H, asleep = name === 'cat' && !moving && !hush() && clock - moved >= DOZE, a = yaw + headYaw;      // its dreams leave from the top of its head
     const n = dreams && (asleep || dreaming > .002) ? dreams.paint(clock, { asleep, asp, hor: min(shore / H, .74), cx: cx / H, cy: cy / H, S: S / H, text, names, most: W < 760 ? 2 : asp < 1.2 ? 3 : 4, roomy: W < 760 ? .62 : 1, from: [(cx + sin(a) * S * .45) / H, (cy - S * .62) / H] }) : 0;
     dreaming += ((asleep ? 1 : 0) - dreaming) * (asleep ? .02 : .025); if (dreams) su.dream(dreams.buf.subarray(0, n * dreams.FIELDS), n, asp);
@@ -382,7 +387,7 @@
     if (guest) { if (!guest.asked && ++guest.age > 2) plant(guest, true); const { su } = guest; if (!guest.up && su && guest.planted && guest.ink && su.awake() && !su.dead() && (guest.place[0] !== 'cosmos' || guest.gathered > 0 || clock - guest.since > 3)) { su.show(sight(guest, 0, 0, 1, 1)); guest.up = su.settled(); if (guest.up) known.add(guest.dress.theme.name); } guest.here += ((guest.up ? 1 : 0) - guest.here) * .09; }
     if (bloom) grow();
   }
-  // The first time a place is drawn, the graphics card stops for a moment to prepare. So each one is drawn once
+  // The first time a place is drawn, the graphics card stops for a moment to prepare. So, but for phones, each one is drawn once
   // beforehand, very small and out of sight, while the visitor is still; by the time it is wanted it is known.
   let trial = null, triedAt = 0; const known = new Set();
   function rehearse() {
@@ -390,7 +395,7 @@
       const w = trial; if (w.age++ === 3) plant(w, true); const over = bloom || guest || clock - triedAt > 6, up = w.su && w.planted && w.su.awake(); if (up && !over) { known.add(w.dress.theme.name); w.su.show(sight(w, 0, 0, 1, 1)); }
       if (up || over || !w.su || w.su.dead()) { trial = null; triedAt = clock; dismiss(w); } return;
     }
-    if (bloom || guest || !holds.length || clock - moved < .7 || clock - triedAt < .9) return; const i = holds.findIndex(n => !known.has(n)); if (i < 0) return;
+    if (pocket || bloom || guest || !holds.length || clock - moved < .7 || clock - triedAt < .9) return; const i = holds.findIndex(n => !known.has(n)); if (i < 0) return;
     trial = found(window.MERUW.dress(holds[i])); colour(trial); trial.hues[0].forEach((c, k) => trial.inks.set(c, k * 3)); trial.stock = shelf[i]; trial.age = 0; fit(trial, 96 / W); triedAt = clock;
   }
   // How it gets out: a squeeze, the pop, a ball that wobbles and catches its breath, and then all the way to the corners.
@@ -414,7 +419,7 @@
     soap.draw({ x: q.x / H, y: q.y / H, r: R, lens: 1 - open, here: w.here * (b && w.how && !still ? 1 - Math.exp(-(((b.t - HELD) / (b.t < HELD ? .1 : .16)) ** 2)) : 1), fur: b && b.t > .15 ? soft(.17, .5, R) : 0, film: (b && b.t > .15 ? 1 - .85 * Math.exp(-(((b.t - .24) / .11) ** 2)) : 1) * left_, bent: left_, wobble: b ? b.t < .15 ? .12 : b.wobble : .12 + min(1, abs(pull[w.i]) * 9), glow: 1, shown: b ? 1 : soft(.05, .4, s), deep: w.hues[0][1], one: w.hues[0][3], two: w.hues[0][4], place: w.up ? w.cv : null, cat: gl ? glCv : null, T: clock });
   }
   function moveIn() {                             // what was in the bubble is now everything else
-    const old = den, i = guest.i; den = guest; guest = bloom = null; den.awoke = 0; if (!den.ink) aim(); window.MERUW.wear(den.dress); hang(); if (gl) { tinge(den); tinge(den, 2); gl.uniform3fv(uni('inks'), den.dress.theme.inks.flatMap(hex)); } else press(); jewels(); if (den.su) quiet();
+    const old = den, i = guest.i; den = guest; guest = bloom = null; den.awoke = 0; if (!den.ink) aim(); window.MERUW.wear(den.dress); hang(); if (gl) { tinge(den); tinge(den, 2); tell('3fv', 'inks', den.dress.theme.inks.flatMap(hex)); } else press(); jewels(); if (den.su) quiet();
     if (den.su) { if (soap && soap.ready() || still || !old.su) old.cv.replaceWith(den.cv); else { old.cv.after(den.cv); den.cv.animate([{ opacity: 0 }, { opacity: 1 }], 700); } } setTimeout(() => { old.cv.remove(); dismiss(old); }, 800);
     swell[i] = pull[i] = 0; grown[i] = still ? 1 : 0; deal(i);
   }
@@ -424,7 +429,7 @@
   // the ramp in white (WebGL tints it) plus a soft dot that gives bright characters their glow.
   const FIELDS = 8, queue = new Float32Array(80000 * FIELDS), DOT = RAMP.length;
   const sheet = document.createElement('canvas'), stx = sheet.getContext('2d');
-  let queued = 0, side = 0, scale = 1, prog, uni;
+  let queued = 0, side = 0, scale = 1, inks_ = [], tell = () => {};      // inks_: the two ways to ink them. tell: give both of them the same number
   const put = (x, y, g, tint, a, size, hue = 0, film = 0) => {
     if (queued + FIELDS > queue.length) return;
     queue[queued++] = x; queue[queued++] = y; queue[queued++] = g; queue[queued++] = tint; queue[queued++] = a; queue[queued++] = size; queue[queued++] = hue; queue[queued++] = film;
@@ -432,11 +437,22 @@
 
   function initGL() {
     const shader = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
-    prog = gl.createProgram();
-    gl.attachShader(prog, shader(gl.VERTEX_SHADER, `
+    const make = (vert, frag) => {
+      const prog = gl.createProgram(), at = {}; gl.attachShader(prog, shader(gl.VERTEX_SHADER, vert)); gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, frag)); ['place', 'look', 'film'].forEach((n, i) => gl.bindAttribLocation(prog, i, n)); gl.linkProgram(prog);
+      return gl.getProgramParameter(prog, gl.LINK_STATUS) && { prog, uni: n => n in at ? at[n] : at[n] = gl.getUniformLocation(prog, n) };
+    };
+    // While two places meet, every pixel has to know on which side it is. The rest of the time a character has one colour,
+    // found once for all of it: its glow covers thousands of pixels, and that is most of the work of a small graphics card.
+    inks_ = [make(`
+      attribute vec3 place; attribute vec3 look; attribute vec2 film; uniform vec2 view; uniform float dpr, cells; uniform vec3 skin, tint, one, two, inks[4]; varying highp vec3 v; varying mediump vec4 c;
+      vec3 wheel(float p) { p = fract(p) * 4.; vec3 c = vec3(0.); for (int i = 0; i < 4; i++) { float e = abs(p - float(i)); c += inks[i] * smoothstep(1., 0., min(e, 4. - e)); } return c; }
+      void main() {
+        gl_Position = vec4(place.xy / view * vec2(2., -2.) + vec2(-1., 1.), 0., 1.); gl_PointSize = look.z * dpr; v = vec3(floor(place.z + .5), cells, 0.);
+        vec3 s = .5 + .5 * cos(6.28318 * (film.x + vec3(0., .33, .67))), l = mix(one, two, .5 + .5 * cos(6.28318 * film.x * .5)), k = mix(s, l, .58); k = mix(k / max(max(k.r, k.g), k.b), vec3(1.), .12);
+        c = vec4(film.y > 1. ? mix(skin, wheel(film.x), film.y - 1.) : mix(mix(skin, tint, look.x), k, film.y * (1. - look.x)) * step(-5., film.x), 1.) * look.y;
+      }`, `precision mediump float; uniform sampler2D sheet; varying highp vec3 v; varying mediump vec4 c; void main() { gl_FragColor = c * texture2D(sheet, vec2((v.x + gl_PointCoord.x) / v.y, gl_PointCoord.y)).a; }`), make(`
       attribute vec3 place; attribute vec3 look; attribute vec2 film; uniform vec2 view; uniform float dpr; varying vec3 v; varying vec2 f;
-      void main() { gl_Position = vec4(place.xy / view * vec2(2., -2.) + vec2(-1., 1.), 0., 1.); gl_PointSize = look.z * dpr; v = vec3(place.z, look.xy); f = film; }`));
-    gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, `
+      void main() { gl_Position = vec4(place.xy / view * vec2(2., -2.) + vec2(-1., 1.), 0., 1.); gl_PointSize = look.z * dpr; v = vec3(place.z, look.xy); f = film; }`, `
       precision highp float; uniform sampler2D sheet; uniform float cells; uniform vec3 skin, tint, one, two, skin2, tint2, one2, two2, inks[4]; uniform vec4 skirt; varying vec3 v; varying vec2 f;      // skirt: the edge of the place that is coming in, as x, y and radius in pixels, and its width
       vec3 wheel(float p) { p = fract(p) * 4.; vec3 c = vec3(0.); for (int i = 0; i < 4; i++) { float e = abs(p - float(i)); c += inks[i] * smoothstep(1., 0., min(e, 4. - e)); } return c; }
       void main() {
@@ -446,17 +462,15 @@
         vec3 s = .5 + .5 * cos(6.28318 * (f.x + .3 * rim + vec3(0., .33, .67))), l = mix(mix(one, two, .5 + .5 * cos(6.28318 * f.x * .5)), mix(one2, two2, .5 + .5 * cos(6.28318 * f.x * .5)), k), c = mix(s, l, .58 - .3 * rim); c = mix(c / max(max(c.r, c.g), c.b), vec3(1.), .12);
         if (f.y > 1.) { gl_FragColor = vec4(mix(skin, wheel(f.x), f.y - 1.) * a, a); return; }      // what belongs to the opening is painted in the colours of the place
         gl_FragColor = vec4(mix(mix(mix(skin, tint, v.y), mix(skin2, tint2, v.y), k), c, min(1., f.y + .6 * rim) * (1. - v.y)) * a * (1. + .35 * rim) * step(-5., f.x), a);      // below that, plain darkness
-      }`));
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { gl = null; return; }
-    gl.useProgram(prog);
+      }`)];
+    if (!inks_.every(Boolean)) { gl = null; return; }
+    tell = (how, n, ...v) => { for (const q of inks_) { gl.useProgram(q.prog); if (q.uni(n)) gl['uniform' + how](q.uni(n), ...v); } };
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, queue.byteLength, gl.DYNAMIC_DRAW);
-    ['place', 'look', 'film'].forEach((n, i) => { const at = gl.getAttribLocation(prog, n); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, i < 2 ? 3 : 2, gl.FLOAT, false, FIELDS * 4, i * 12); });
+    for (const i of [0, 1, 2]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, i < 2 ? 3 : 2, gl.FLOAT, false, FIELDS * 4, i * 12); }
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-    const found_ = {}; uni = n => n in found_ ? found_[n] : found_[n] = gl.getUniformLocation(prog, n);
   }
   if (gl) initGL();
   glCv.addEventListener('webglcontextlost', () => { gl = null; press(); });
@@ -478,12 +492,12 @@
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, one);
     gl.viewport(0, 0, glCv.width, glCv.height);
-    gl.uniform2f(uni('view'), W, H); gl.uniform1f(uni('dpr'), scale); gl.uniform1f(uni('cells'), DOT + 1);
-    tinge(den); tinge(den, 2); gl.uniform3fv(uni('inks'), den.dress.theme.inks.flatMap(hex));
+    tell('2f', 'view', W, H); tell('1f', 'dpr', scale); tell('1f', 'cells', DOT + 1);
+    tinge(den); tinge(den, 2); tell('3fv', 'inks', den.dress.theme.inks.flatMap(hex));
   }
   // the colours of the characters: those of this place, and those of the one that is coming in
   function tinge(w, n = '') {
-    if (!gl) return; gl.uniform3fv(uni('skin' + n), hex(w.col.skin)); gl.uniform3fv(uni('tint' + n), hex(w.col.tint)); if (w.hues) { gl.uniform3fv(uni('one' + n), w.hues[0][3]); gl.uniform3fv(uni('two' + n), w.hues[0][4]); }
+    if (!gl) return; tell('3fv', 'skin' + n, hex(w.col.skin)); tell('3fv', 'tint' + n, hex(w.col.tint)); if (w.hues) { tell('3fv', 'one' + n, w.hues[0][3]); tell('3fv', 'two' + n, w.hues[0][4]); }
   }
 
   function flush() {
@@ -502,7 +516,7 @@
   // ---- the crowd parts around the pointer ----
   // Every character cell is a small mass on a spring, tied to its neighbours, so a push opens a
   // gap and then travels outward as a ripple.
-  let ux, uy, wx, wy, tapped = -9;
+  let ux, uy, wx, wy, tapped = -9, calm = false;      // calm: nothing pushes, and everything is back in its place
   const power = v => (v.a || 1) * (v.out ? max(0, 1 - (clock - v.out) / .22) : 1);
   // Many touches in a row share the push: three waves at most, each softer than the one before, and the oldest dies
   // down to make room for the next.
@@ -513,7 +527,7 @@
   function ripple() {
     const live = waves.filter(v => !v.gleam).map(v => { const at = (clock - v.t) * 560; return { x: v.x, y: v.y, at, near: max(0, at - 48) ** 2, far: (at + 48) ** 2, push: .8 * power(v) * max(0, 1 - (clock - v.t) / 1.4) }; }).filter(v => v.push > .002);
     if (bloom && bloom.t > .15) { const { x, y, r: at } = bloom; live.push({ x, y, at, near: max(0, at - 48) ** 2, far: (at + 48) ** 2, push: .34 }); }      // and the edge of a place that comes in
-    const R = W < 760 ? 44 : 62, busy = pointer.x > -1e3 && clock - moved < DOZE, press = 1.5 * (petted ? .5 : 1) * (1 - .8 * joy) * (1 - .22 * live.length);      // on its head the fur gives way much less
+    const R = W < 760 ? 44 : 62, busy = pointer.x > -1e3 && clock - moved < DOZE; if (calm && !busy && !live.length) return; const press = 1.5 * (petted ? .5 : 1) * (1 - .8 * joy) * (1 - .22 * live.length);      // on its head the fur gives way much less
     for (let w = 1; w < rows - 1; w++) for (let c = 1; c < cols - 1; c++) {
       const at = w * cols + c;
       let fx = (ux[at - 1] + ux[at + 1] + ux[at - cols] + ux[at + cols] - 4 * ux[at]) * .09 - ux[at] * .05;
@@ -529,7 +543,8 @@
       }
       wx[at] = (wx[at] + fx) * .86; wy[at] = (wy[at] + fy) * .86;
     }
-    const most = cw * 1.7; for (let at = 0; at < ux.length; at++) { ux[at] = clamp(ux[at] + wx[at], -most, most); uy[at] = clamp(uy[at] + wy[at], -most, most); }      // it gives way, it never tears
+    const most = cw * 1.7; let far_ = 0; for (let at = 0; at < ux.length; at++) { ux[at] = clamp(ux[at] + wx[at], -most, most); uy[at] = clamp(uy[at] + wy[at], -most, most); far_ = max(far_, abs(ux[at]), abs(uy[at]), abs(wx[at]), abs(wy[at])); }      // it gives way, it never tears
+    calm = far_ < .004; if (calm) for (const v of [ux, uy, wx, wy]) v.fill(0);
   }
 
   function fit(w = den, k = fidelity) {
@@ -537,7 +552,7 @@
   }
   // How far the words really reach, in window heights: beside the heading, beside the menu, and down
   // to where the heading ends. The painting keeps quiet there.
-  let planting = 0, restock = 0, planted = false, text = [.5, .5, .15, .4, .7], names = .3, broad = 1.75, far = 2;
+  let planting = 0, restock = 0, planted = false, sown = [0, 0], text = [.5, .5, .15, .4, .7], names = .3, broad = 1.75, far = 2;
   function measure() {
     const list = [...document.querySelectorAll('.saves:not(.loose)')].find(e => e.getClientRects().length) || document.querySelector('.saves'), box = e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); }, right = q => max(0, ...[...document.querySelectorAll(q)].map(e => box(e).right));
     names = right('.saves:not(.loose) b, footer') / H;      // all there is to read while the cat sleeps
@@ -546,7 +561,7 @@
   }
   function resize() {
     W = root.clientWidth; H = innerHeight; measure();
-    const narrow = W < 760;
+    const narrow = W < 760; every = narrow ? 2 : 1;
     cw = narrow ? 5.5 : 7.5; ch = narrow ? 8 : 11;
     cols = Math.ceil(W / cw); rows = Math.ceil(H / ch);
     depth = new Float32Array(cols * rows); owner = new Int32Array(cols * rows);
@@ -560,8 +575,10 @@
     // the orbits and the disc of dust stop short of the menu
     const room = min(cx, W - cx) / S; broad = clamp((cx - (narrow ? 0 : text[1] * H)) / S * .94, 1.2, 1.75); far = narrow ? room * .93 : clamp((cx - text[1] * H) / S * .95, 1.3, 2.05);
     colour(den); den.ink = null; hang(); press(); jewels(); fit();
-    if (guest) { if (bloom) { colour(guest); fit(guest); plant(guest); } else dismiss(); } aim(); clearTimeout(restock); if (holds.length) restock = setTimeout(() => holds.forEach((n, i) => { if (shelf[i]) shelf[i].drop(); shelf[i] = stock(PLACES[n]); }), 600);
-    clearTimeout(planting); if (planted) planting = setTimeout(() => plant(den), 200); else { planted = true; plant(den); }      // while the window is being dragged the old sheet just stretches
+    if (guest) { if (bloom) { colour(guest); fit(guest); plant(guest); } else dismiss(); } aim();
+    if (planted && pocket && W === sown[0] && abs(H - sown[1]) < 140) return; sown = [W, H];      // only the bar of the browser came or went: the sheet stretches that little
+    clearTimeout(restock); if (holds.length) restock = setTimeout(() => holds.forEach((n, i) => { if (shelf[i]) shelf[i].drop(); shelf[i] = stock(PLACES[n]); }), 600);
+    clearTimeout(planting); if (planted) planting = setTimeout(() => plant(den, pocket), 200); else { planted = true; plant(den, pocket && typed); }      // while the window is being dragged the old sheet just stretches
   }
   // The colours of a place: its own, then the palette's other stops for the four saves.
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), css = c => `rgb(${c.map(v => Math.round(v * 255))})`;
@@ -577,7 +594,7 @@
   }
 
   // What is painted or grown once: the sheet, the flowers, the clouds. It is made right here for the place the page
-  // opens on, and in a worker, ahead of time, for those in the bubbles, so that nothing stutters.
+  // opens on, unless this is a phone, and in a worker, ahead of time, for those in the bubbles, so that nothing stutters.
   function needs(place) {
     const [name] = place, [room, one, two] = place.slice(1, 4).map(hex), k = min(2048 / W, devicePixelRatio || 1, 1.5), narrow = W < 760, at = { asp: W / H, cx: cx / H, cy: cy / H, S: S / H, foot: floor / H, slim: narrow };
     if (name === 'cosmos') { const q = min(1, 1400 / max(W, H)) * min(1.2, k), a = Math.round(W * q), h = Math.round(H * q); return { W: a, H: h, X: (cx - S * 1.02) * q, Y: shore * q - h * .06, room, one, two, mood: place[4] }; }
@@ -598,12 +615,12 @@
     let off = sky ? clouds(needs(place), have) : nursery.later(needs(place), have); return { for: W + 'x' + H, ask(done) { want = done; if (got) done(got); }, drop() { if (off) off(); want = null; } };
   }
 
-  function step() {
+  function step(last) {
     clock += STEP;
     if (hush()) {                                 // it begins as soon as the place can be seen
-      if (!line && (lettered || clock > 1)) compose(); if (begun < 0) { if (!line || clock < 1 && window.MERUW.ripple && den.su && !dusky) return; begun = clock; }      // right after the water's first drawing, which can take a moment; without it, before long
+      if (!line && (lettered || clock > 1)) compose(); if (begun < 0) { if (!line || clock < 2.2 && window.MERUW.ripple && den.su && !dusky) return; begun = clock; }      // right after the water's first drawing, which can take a moment; without it, before long
     }
-    if (moving && born >= 0) { if (forming() || !changed) weave(); else morph(); }
+    if (last && moving && born >= 0) { if (forming() || !changed) weave(); else morph(); }      // where the points are depends on the time alone: once for every picture
     catness += ((name === 'cat' ? 1 : 0) - catness) * .06;
     const sways = name === 'cat'; close += ((facing ? 1 : 0) - close) * .05; if (facing) moved = clock;
     if (drag == null) { spin += ((sways ? 0 : .012) - spin) * .04; yaw += spin; }
@@ -791,13 +808,13 @@
     const sy = sin(yaw), cyw = cos(yaw), pitch = .2, sp = sin(pitch), cp = cos(pitch);
     const hs = sin(headYaw), hc = cos(headYaw), ps = sin(headPitch), pc = cos(headPitch);
     const LX = (star.x - cx) / S, LY = (cy - star.y) / S, LZ = 1.35, dim = 1 - night * .4;
-    const weaving = forming(), marks = born >= 0 && !moving ? tipsOf(now) : []; lights.length = 0;
+    const weaving = forming(), marks = born >= 0 && !moving ? tipsOf(now).map(i => i - i % every) : []; lights.length = 0;
     const fronts = waves.map(v => { const at = (clock - v.t) * 560; return { x: v.x, y: v.y, at, near: at > 60 ? (at - 60) ** 2 : -1, far: (at + 60) ** 2, lit: .45 * power(v) }; });
     const dyed = clock - popped, pale = !still && born >= 0 && (popped < 0 || dyed < 2.4), front = dyed * S * 1.5, band = S * .24;
     const purring = joy > .01, long = S * .62, hum = clock / 1.9;      // it purrs in light: slow rings of soap colour leave the hand and fade through the fur
     const thing = 1 - catness, breath = 1 + .014 * sin(clock * 1.8) * catness;
-    for (let i = 0; i < COUNT; i++) {
-      const thread = weaving && i % 11 === 0 && done[i] > .002 && done[i] < .94;
+    for (let i = 0; i < COUNT; i += every) {
+      const thread = weaving && i % 11 < every && done[i] > .002 && done[i] < .94;
       if (seen[i] < .02 && !thread) continue;
       const j = i * 3, fresh = weaving && done[i] < .8;
       let x = pos[j], y = pos[j + 1], z = pos[j + 2], nx = nor[j], ny = nor[j + 1], nz = nor[j + 2], t;
@@ -822,7 +839,7 @@
       if (thread) {                                // travelling points glide freely instead of snapping to the grid
         const e = done[i], a = soft(0, .1, e) * (1 - soft(.62, .94, e)) * (z < -.4 ? .4 : .9);
         put(px, py, 2 + (i % 5) + (e > .4 ? 1 : 0), 0, a, ch * 1.35);
-        if (i % 77 === 0) put(px, py, DOT, 0, a * .1, ch * 6);
+        if (i % 77 < every) put(px, py, DOT, 0, a * .1, ch * 6);
         if (seen[i] < .02) continue;
       }
       let lit = 0;
@@ -887,7 +904,7 @@
         const tint = k === TINT ? 1 : gl ? blush : Math.round(blush), a = seen[i] * fur * hold[at] * (1 - close * soft(.8, .97, at / cols / rows));
         if (seen[i] < 1) l *= .25 + .75 * seen[i];            // characters grow in: a dot, a dash, a full letter
         const c = at % cols, w = Math.floor(at / cols), g = used && abs(l * RAMP.length - kept[o] - .5) < .7 ? kept[o] : min(RAMP.length - 1, Math.floor(l * RAMP.length));
-        if (l > .5 && (c + w) % 2) put((c + .5) * cw + ux[at], (w + .5) * ch + uy[at], DOT, tint, (l - .4) * .13 * a, ch * 6.5, hue[i], min(1, film[i] + .35));
+        if (l > .5 && (every > 1 ? !(c % 2 || w % 2) : (c + w) % 2)) put((c + .5) * cw + ux[at], (w + .5) * ch + uy[at], DOT, tint, (l - .4) * .13 * every * a, ch * 6.5, hue[i], min(1, film[i] + .35));
         put((c + .5) * cw + ux[at], (w + .5) * ch + uy[at], g, tint, (.4 + .6 * l) * a, ch * 1.5, hue[i], film[i]); kept[o] = g; kept[o + 1] = tint; kept[o + 2] = (.4 + .6 * l) * seen[i] * fur; kept[o + 3] = hue[i]; kept[o + 4] = film[i];
         const up = (water - w) * ch;              // the same characters again, upside down in the water
         if (up > -ch * 3 && up < S * 1.5 && a > .5) {
@@ -897,7 +914,7 @@
       }
     }
     if (wake_.length || specks.length) ribbon(); if (hush()) prints();
-    if (gl) { const b = bloom, k = gl.canvas.height; gl.uniform4f(uni('skirt'), b ? b.x * scale : 0, b ? k - b.y * scale : 0, b && b.t > .15 ? b.r * scale : -1e5, b ? (6 + .05 * b.r) * scale : 1); }
+    if (gl) { const b = bloom && bloom.t > .15 ? bloom : null, q = inks_[b ? 1 : 0]; gl.useProgram(q.prog); if (b) gl.uniform4f(q.uni('skirt'), b.x * scale, gl.canvas.height - b.y * scale, b.r * scale, (6 + .05 * b.r) * scale); }
     if (window.MERUW.extra && window.MERUW.extra.write) window.MERUW.extra.write(); flush(); ball();
     orrery(true);
     ctx.globalCompositeOperation = 'lighter';
@@ -922,12 +939,13 @@
 
   function frame(t) {
     bank = min(.1, bank + (t - last) / 1000); last = t;
-    while (bank >= STEP) { step(); bank -= STEP; }
-    if (hush() && begun >= 0) { const { x, y } = star; [star.x, star.y] = flown(clock - begun + bank); wake_.push([star.x, star.y, clock]); draw(); wake_.pop(); star.x = x; star.y = y; } else draw();
+    let steps_ = 0; while (bank >= STEP - .002) { bank -= STEP; steps_++; step(bank < STEP - .002); }      // a little early counts too: a screen is never exactly on time
+    if (!steps_ && !hush()) { /* a fast screen asks more often than anything moves: this picture is the one it has */ }
+    else if (hush() && begun >= 0) { const { x, y } = star; [star.x, star.y] = flown(clock - begun + max(0, bank)); wake_.push([star.x, star.y, clock]); draw(); wake_.pop(); star.x = x; star.y = y; } else draw();
     raf = requestAnimationFrame(frame); if (drop && !drop((performance.now() - dropped) / 1000)) drop = null;
     // too slow for this machine? paint the sky with fewer pixels; it is soft anyway
     if (t - since < 90) slow = slow * .95 + (t - since) * .05; since = t;      // longer gaps are the browser resting, not the page struggling
-    if (clock > rest && slow > 22 && clock - eased > 2) {
+    if (clock > rest && slow > (pocket ? 19 : 22) && clock - eased > 2) {
       if (cutAt && slow > cutAt * .88) { cutAt = 0; rest = clock + 40; fidelity = 1; fit(); }      // fewer pixels did not help: something else holds the page back, so give them all back
       else if (fidelity > .6) { if (clock - raised < 6) firm = true; cutAt = slow; fidelity = max(.6, fidelity * .8); fit(); }
       eased = clock;
@@ -949,7 +967,7 @@
   gather();
   draw();
   // behind the intro: as soon as the sky is compiled, draw it once or twice in the dark, so that nothing is done for the first time in plain sight
-  let tries = 0; (function rouse() { const { su } = den; if (!su || started && !still) return; if (su.awake() && !su.dead()) { draw(); if (su.settled() && ++tries > 1) return; } setTimeout(rouse, 24); })();
+  let tries = 0; (function rouse() { const { su } = den; if (!su || started && !still) return; if (den.planted && su.awake() && !su.dead()) { turn_ = -1; draw(); if (su.settled() && ++tries > 1) return; } setTimeout(rouse, 24); })();
   document.fonts.ready.then(() => { measure(); if (still) draw(); });
   document.fonts.load(`500 12px ${FACE}`).then(() => { press(); draw(); }, () => {});
 
